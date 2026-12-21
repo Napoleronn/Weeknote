@@ -15,4 +15,4 @@ A simple weekly meal and training planner.
 Entries stay in local browser storage and are not sent to a server. Each device has its own entries; use Export Backup and Import Backup to transfer them manually.
 
 ## Hosting
-A GitHub Actions workflow deploys the static site to GitHub Pages on every push to main.
+This is a static website. In the repository's Settings → Pages, choose **Deploy from a branch**, select **main** and **/(root)**, then Save. GitHub Pages will publish the site from the repository root.

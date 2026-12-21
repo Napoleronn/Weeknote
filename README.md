@@ -4,7 +4,7 @@ A simple weekly meal and training planner.
 
 ## Features
 - Monday–Sunday weekly view
-- Breakfast, Lunch, Dinner, Snacks and Training categories
+- Breakfast, Lunch, Dinner, Snacks, Training and daily Calories categories
 - Plain-text entries with a simple edit dialog
 - Automatic saving in the current browser
 - JSON backup export and import

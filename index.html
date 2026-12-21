@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f7f4">
+<meta name="description" content="A simple weekly meal and training planner.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Weeknote">
+<title>Weeknote — Weekly Planner</title>
+<style>
+:root{--paper:#f8f7f4;--ink:#242321;--muted:#898780;--line:#deddd8;--today:#eeede9;--accent:#42685b}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+body{padding:24px 2.1vw 40px}.app{max-width:1800px;margin:auto}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin:0 0 62px}
+.eyebrow,.dayname,.rowname,.nav button,.hint{font-size:12px;letter-spacing:.19em;text-transform:uppercase;color:var(--muted)}
+.eyebrow{margin-bottom:14px}.heading{font:400 clamp(42px,4.6vw,76px)/1 Georgia,'Times New Roman',serif;letter-spacing:-.055em}
+.nav{display:flex;align-items:center;gap:26px;padding-bottom:9px;white-space:nowrap}
+.nav button{border:0;background:none;cursor:pointer;padding:8px 4px;font:inherit}.nav button:hover{color:var(--ink)}.nav .arrow{font-size:25px;letter-spacing:0}
+.grid{display:grid;grid-template-columns:minmax(112px,10vw) repeat(7,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.corner{border-bottom:1px solid var(--line)}.dayhead{padding:25px 16px 22px;border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
+.dayhead.today,.cell.today{background:var(--today)}.dayname{margin-bottom:10px}.daynum{font:400 36px Georgia,serif}.dot{color:var(--accent);padding-left:5px}
+.rowname{display:flex;align-items:center;padding:0 14px 0 0;border-top:1px solid var(--line);min-height:102px}
+.cell{min-height:102px;padding:13px 15px;border-left:1px solid var(--line);border-top:1px solid var(--line);cursor:text;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55;transition:background .15s}
+.cell:hover{background:#efeee9}.cell.training{font-size:13px}.placeholder{color:#c3c2bd;font:24px/1 Georgia,serif}
+.bottom{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-top:18px;color:var(--muted);font-size:11px;letter-spacing:.08em}
+.tools{display:flex;gap:10px}.tool{background:none;border:1px solid var(--line);border-radius:3px;padding:9px 12px;color:#66645e;font-size:11px;letter-spacing:.08em;cursor:pointer}.tool:hover{border-color:#aaa}
+.status{min-height:16px;margin-bottom:5px}.mobile-days{display:none}
+dialog{border:0;border-radius:8px;padding:0;width:min(520px,calc(100% - 28px));box-shadow:0 12px 40px #2221;background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:#2227;backdrop-filter:blur(2px)}.editbox{padding:24px}
+.edit-title{font:32px Georgia,serif;margin:0 0 8px}.edit-sub{font-size:12px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-bottom:18px}
+textarea{width:100%;min-height:150px;resize:vertical;border:1px solid var(--line);background:#fffefa;padding:13px;font:15px/1.5 Arial,sans-serif;color:var(--ink);outline:none}
+textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:16px}
+.dialog-actions button{border:1px solid var(--line);background:transparent;padding:10px 14px;cursor:pointer;color:var(--ink)}
+.dialog-actions .save{background:var(--ink);color:white;border-color:var(--ink)}.dialog-actions .delete{color:#9b5148;margin-right:auto;border:0;padding-left:0}
+.fileinput{display:none}
+@media(max-width:760px){
+ body{padding:19px 15px 30px}.top{display:block;margin-bottom:27px}.heading{font-size:43px}
+ .nav{justify-content:space-between;margin-top:20px;padding:0;gap:10px}.nav button{font-size:11px}
+ .grid{display:none}.mobile-days{display:block}
+ .mobile-day{border-top:1px solid var(--line);padding:15px 0 8px}.mobile-day.today{background:var(--today);margin:0 -15px;padding:15px 15px 8px}
+ .mobile-date{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}.mobile-date .dayname{margin:0}.mobile-date .daynum{font:30px Georgia,serif}
+ .mobile-entry{display:grid;grid-template-columns:88px 1fr;min-height:53px;border-top:1px solid #e6e4df;align-items:center;gap:10px;padding:8px 0}
+ .mobile-entry .rowname{min-height:0;border:0;padding:0;font-size:10px}.mobile-entry .cell{min-height:0;border:0;padding:5px 2px;font-size:13px}
+ .mobile-entry .placeholder{font-size:21px}.bottom{align-items:flex-start;flex-direction:column}.tools{width:100%;flex-wrap:wrap}.tool{flex:1}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="app">
+<header class="top">
+ <div><div class="eyebrow" id="weeklabel">WEEK —</div><h1 class="heading" id="range">This week</h1></div>
+ <nav class="nav" aria-label="Week navigation"><button class="arrow" id="prev" aria-label="Previous week">‹</button><button id="today">THIS WEEK</button><button class="arrow" id="next" aria-label="Next week">›</button></nav>
+</header>
+<section class="grid" id="desktop" aria-label="Weekly planner"><div class="corner"></div><div id="heads" style="display:contents"></div><div id="rows" style="display:contents"></div></section>
+<section class="mobile-days" id="mobile" aria-label="Weekly planner"></section>
+<footer class="bottom">
+ <div><div class="status" id="status" aria-live="polite">Your entries are saved on this device.</div><div class="hint">PRIVATE · STORED LOCALLY IN THIS BROWSER</div></div>
+ <div class="tools"><button class="tool" id="export">EXPORT BACKUP</button><button class="tool" id="import">IMPORT BACKUP</button><input class="fileinput" type="file" id="file" accept="application/json"></div>
+</footer>
+</main>
+<dialog id="editor"><form method="dialog" class="editbox">
+ <h2 class="edit-title" id="editTitle">Breakfast</h2><div class="edit-sub" id="editSub">Monday</div>
+ <textarea id="entryText" placeholder="Write your meal or training here…" aria-label="Entry text"></textarea>
+ <div class="dialog-actions"><button type="button" class="delete" id="clear">Clear entry</button><button type="button" id="cancel">Cancel</button><button type="button" class="save" id="save">Save</button></div>
+</form></dialog>
+<script>
+(function(){
+'use strict';
+const categories=['Breakfast','Lunch','Dinner','Snacks','Training'],storeKey='weeknote.entries.v1';
+let entries={};try{entries=JSON.parse(localStorage.getItem(storeKey)||'{}')||{};}catch(e){entries={};}
+let weekStart=monday(new Date()),editing=null;
+const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+function monday(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
+function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
+function fmt(d,o){return new Intl.DateTimeFormat('en-GB',o).format(d);}
+function isoWeek(d){const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));x.setUTCDate(x.getUTCDate()+4-(x.getUTCDay()||7));const y=new Date(Date.UTC(x.getUTCFullYear(),0,1));return Math.ceil((((x-y)/86400000)+1)/7);}
+function saveData(){try{localStorage.setItem(storeKey,JSON.stringify(entries));$('status').textContent='Saved on this device · '+fmt(new Date(),{hour:'2-digit',minute:'2-digit'});}catch(e){$('status').textContent='Could not save. Browser storage may be full.';}}
+function makeCell(date,cat,todayKey){
+ const el=document.createElement('div');el.className='cell'+(cat==='Training'?' training':'')+(key(date)===todayKey?' today':'');
+ el.dataset.date=key(date);el.dataset.cat=cat;el.setAttribute('role','button');el.tabIndex=0;
+ el.setAttribute('aria-label','Add '+cat+' for '+fmt(date,{weekday:'long',day:'numeric',month:'long'}));updateCell(el);return el;
+}
+function updateCell(el){const v=(entries[el.dataset.date]||{})[el.dataset.cat]||'';el.textContent=v||'—';el.classList.toggle('placeholder',!v);}
+function makeDayHead(date,todayKey){const h=document.createElement('div');h.className='dayhead'+(key(date)===todayKey?' today':'');const n=document.createElement('div');n.className='dayname';n.textContent=fmt(date,{weekday:'short'});const d=document.createElement('div');d.className='daynum';d.textContent=String(date.getDate())+(key(date)===todayKey?' ·':'');h.append(n,d);return h;}
+function render(){
+ const days=Array.from({length:7},(_,i)=>addDays(weekStart,i)),end=days[6],todayKey=key(new Date());
+ $('weeklabel').textContent='WEEK '+isoWeek(weekStart)+' · '+weekStart.getFullYear();
+ $('range').textContent=days[0].getDate()+'–'+end.getDate()+' '+fmt(end,{month:'long'})+' '+end.getFullYear();
+ $('heads').replaceChildren(...days.map(d=>makeDayHead(d,todayKey)));
+ const rows=$('rows');rows.replaceChildren();
+ categories.forEach(cat=>{const label=document.createElement('div');label.className='rowname';label.textContent=cat;rows.append(label);days.forEach(d=>rows.append(makeCell(d,cat,todayKey)));});
+ const mobile=$('mobile');mobile.replaceChildren();
+ days.forEach(d=>{
+  const article=document.createElement('article');article.className='mobile-day'+(key(d)===todayKey?' today':'');
+  const dateLine=document.createElement('div');dateLine.className='mobile-date';
+  const name=document.createElement('span');name.className='dayname';name.textContent=fmt(d,{weekday:'short'});
+  const num=document.createElement('span');num.className='daynum';num.textContent=String(d.getDate())+(key(d)===todayKey?' ·':'');dateLine.append(name,num);article.append(dateLine);
+  categories.forEach(cat=>{const line=document.createElement('div');line.className='mobile-entry';const label=document.createElement('div');label.className='rowname';label.textContent=cat;line.append(label,makeCell(d,cat,todayKey));article.append(line);});
+  mobile.append(article);
+ });
+}
+function openEditor(date,cat){
+ editing={date,cat};const d=new Date(date+'T12:00:00');
+ $('editTitle').textContent=cat;$('editSub').textContent=fmt(d,{weekday:'long'})+' · '+fmt(d,{day:'numeric',month:'long',year:'numeric'});
+ $('entryText').value=(entries[date]||{})[cat]||'';$('editor').showModal();setTimeout(()=>$('entryText').focus(),30);
+}
+function closeEditor(){$('editor').close();editing=null;}
+function commit(){
+ if(!editing)return;const value=$('entryText').value.trim(),date=editing.date,cat=editing.cat;entries[date]=entries[date]||{};
+ if(value)entries[date][cat]=value;else delete entries[date][cat];if(!Object.keys(entries[date]).length)delete entries[date];
+ saveData();closeEditor();render();
+}
+$('prev').addEventListener('click',()=>{weekStart=addDays(weekStart,-7);render();});
+$('next').addEventListener('click',()=>{weekStart=addDays(weekStart,7);render();});
+$('today').addEventListener('click',()=>{weekStart=monday(new Date());render();});
+$('save').addEventListener('click',commit);$('cancel').addEventListener('click',closeEditor);$('clear').addEventListener('click',()=>{$('entryText').value='';commit();});
+$('entryText').addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter')commit();});
+document.addEventListener('click',e=>{const cell=e.target.closest('.cell[data-date]');if(cell)openEditor(cell.dataset.date,cell.dataset.cat);});
+document.addEventListener('keydown',e=>{const cell=e.target.closest&&e.target.closest('.cell[data-date]');if(cell&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openEditor(cell.dataset.date,cell.dataset.cat);}});
+$('export').addEventListener('click',()=>{
+ const blob=new Blob([JSON.stringify({app:'Weeknote',version:1,exported:new Date().toISOString(),entries},null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='weeknote-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+$('import').addEventListener('click',()=>$('file').click());
+$('file').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const data=JSON.parse(await f.text()),incoming=data.entries||data;if(!incoming||typeof incoming!=='object'||Array.isArray(incoming))throw new Error('Invalid backup');
+  if(!confirm('Import this backup? It will replace the entries currently saved in this browser.'))return;
+  entries=incoming;saveData();render();$('status').textContent='Backup imported successfully.';
+ }catch(err){alert('That file does not look like a valid Weeknote backup.');}finally{e.target.value='';}
+});
+render();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+})();
+</script>
+</body></html>

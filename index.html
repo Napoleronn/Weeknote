@@ -25,7 +25,7 @@ body{padding:24px 2.1vw 40px}.app{max-width:1800px;margin:auto}
 .dayhead.today,.cell.today{background:var(--today)}.dayname{margin-bottom:10px}.daynum{font:400 36px Georgia,serif}.dot{color:var(--accent);padding-left:5px}
 .rowname{display:flex;align-items:center;padding:0 14px 0 0;border-top:1px solid var(--line);min-height:102px}
 .cell{min-height:102px;padding:13px 15px;border-left:1px solid var(--line);border-top:1px solid var(--line);cursor:text;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55;transition:background .15s}
-.cell:hover{background:#efeee9}.cell.training{font-size:13px}.placeholder{color:#c3c2bd;font:24px/1 Georgia,serif}
+.cell:hover{background:#efeee9}.cell.training{font-size:13px}.rowname.calorie-label{color:var(--accent);font-weight:600}.cell.calories{font-variant-numeric:tabular-nums;font-weight:600}.placeholder{color:#c3c2bd;font:24px/1 Georgia,serif}
 .bottom{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-top:18px;color:var(--muted);font-size:11px;letter-spacing:.08em}
 .tools{display:flex;gap:10px}.tool{background:none;border:1px solid var(--line);border-radius:3px;padding:9px 12px;color:#66645e;font-size:11px;letter-spacing:.08em;cursor:pointer}.tool:hover{border-color:#aaa}
 .status{min-height:16px;margin-bottom:5px}.mobile-days{display:none}
@@ -71,7 +71,7 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 <script>
 (function(){
 'use strict';
-const categories=['Breakfast','Lunch','Dinner','Snacks','Training'],storeKey='weeknote.entries.v1';
+const categories=['Breakfast','Lunch','Dinner','Snacks','Training','Calories'],storeKey='weeknote.entries.v1';
 let entries={};try{entries=JSON.parse(localStorage.getItem(storeKey)||'{}')||{};}catch(e){entries={};}
 let weekStart=monday(new Date()),editing=null;
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
@@ -82,7 +82,7 @@ function fmt(d,o){return new Intl.DateTimeFormat('en-GB',o).format(d);}
 function isoWeek(d){const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));x.setUTCDate(x.getUTCDate()+4-(x.getUTCDay()||7));const y=new Date(Date.UTC(x.getUTCFullYear(),0,1));return Math.ceil((((x-y)/86400000)+1)/7);}
 function saveData(){try{localStorage.setItem(storeKey,JSON.stringify(entries));$('status').textContent='Saved on this device · '+fmt(new Date(),{hour:'2-digit',minute:'2-digit'});}catch(e){$('status').textContent='Could not save. Browser storage may be full.';}}
 function makeCell(date,cat,todayKey){
- const el=document.createElement('div');el.className='cell'+(cat==='Training'?' training':'')+(key(date)===todayKey?' today':'');
+ const el=document.createElement('div');el.className='cell'+(cat==='Training'?' training':'')+(cat==='Calories'?' calories':'')+(key(date)===todayKey?' today':'');
  el.dataset.date=key(date);el.dataset.cat=cat;el.setAttribute('role','button');el.tabIndex=0;
  el.setAttribute('aria-label','Add '+cat+' for '+fmt(date,{weekday:'long',day:'numeric',month:'long'}));updateCell(el);return el;
 }
@@ -94,14 +94,14 @@ function render(){
  $('range').textContent=days[0].getDate()+'–'+end.getDate()+' '+fmt(end,{month:'long'})+' '+end.getFullYear();
  $('heads').replaceChildren(...days.map(d=>makeDayHead(d,todayKey)));
  const rows=$('rows');rows.replaceChildren();
- categories.forEach(cat=>{const label=document.createElement('div');label.className='rowname';label.textContent=cat;rows.append(label);days.forEach(d=>rows.append(makeCell(d,cat,todayKey)));});
+ categories.forEach(cat=>{const label=document.createElement('div');label.className='rowname'+(cat==='Calories'?' calorie-label':'');label.textContent=cat;rows.append(label);days.forEach(d=>rows.append(makeCell(d,cat,todayKey)));});
  const mobile=$('mobile');mobile.replaceChildren();
  days.forEach(d=>{
   const article=document.createElement('article');article.className='mobile-day'+(key(d)===todayKey?' today':'');
   const dateLine=document.createElement('div');dateLine.className='mobile-date';
   const name=document.createElement('span');name.className='dayname';name.textContent=fmt(d,{weekday:'short'});
   const num=document.createElement('span');num.className='daynum';num.textContent=String(d.getDate())+(key(d)===todayKey?' ·':'');dateLine.append(name,num);article.append(dateLine);
-  categories.forEach(cat=>{const line=document.createElement('div');line.className='mobile-entry';const label=document.createElement('div');label.className='rowname';label.textContent=cat;line.append(label,makeCell(d,cat,todayKey));article.append(line);});
+  categories.forEach(cat=>{const line=document.createElement('div');line.className='mobile-entry';const label=document.createElement('div');label.className='rowname'+(cat==='Calories'?' calorie-label':'');label.textContent=cat;line.append(label,makeCell(d,cat,todayKey));article.append(line);});
   mobile.append(article);
  });
 }

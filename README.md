@@ -7,7 +7,8 @@ A simple weekly meal and training planner.
 - Breakfast, Lunch, Dinner, Snacks, Training and daily Calories categories
 - Plain-text entries with a simple edit dialog
 - Automatic saving in the current browser
-- JSON backup export and import
+- Grocery list with free-text items, checkboxes, strike-through and remove controls
+- JSON backup export and import, including grocery items
 - Responsive layout for desktop and mobile
 - Installable progressive web app with offline caching
 

@@ -75,19 +75,6 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 .calorie-total{color:var(--ink);font-size:14px;font-weight:700;white-space:nowrap;margin-left:auto}
 .calorie-total small{font-size:9px;color:var(--muted);font-weight:400}
 .edit-help{font-size:12px;color:var(--muted);line-height:1.45;margin:0 0 12px}
-.food-picker{margin:18px 0 4px;padding:15px;border:1px solid var(--line);background:#f3f2ed;border-radius:4px}
-.food-picker-label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
-.food-picker-row{display:grid;grid-template-columns:minmax(0,1fr) 76px auto;gap:7px}
-.food-picker-row select,.food-picker-row input{min-width:0;width:100%;border:1px solid var(--line);background:#fffefa;border-radius:2px;padding:10px 8px;color:var(--ink);font:13px Arial,sans-serif}
-.food-picker-row button{border:1px solid var(--ink);background:var(--ink);color:#fff;padding:0 12px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
-.food-picker-note{font-size:11px;color:var(--muted);line-height:1.4;margin-top:8px}
-.selected-foods{margin-top:10px}
-.selected-food{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:12px}
-.selected-food span{flex:1;line-height:1.35}
-.selected-food small{color:var(--muted);white-space:nowrap}
-.selected-food button{border:0;background:none;color:#9b5148;font-size:17px;cursor:pointer;padding:0 4px}
-.cell-foods{margin-top:5px;color:#67665f;font-size:12px;line-height:1.45}
-.cell-foods div+div{margin-top:2px}
 [hidden]{display:none!important}
 @media(max-width:760px){
  .support-panels{grid-template-columns:1fr;gap:34px;margin-top:38px;padding-top:24px}
@@ -142,7 +129,7 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
  <div class="macro-head">
   <div><div class="eyebrow">REFERENCE</div><h2 class="macro-title">Common macros</h2></div>
  </div>
- <p class="macro-note">Save foods you use often. Values are per your usual portion — for example, per pot, scoop or serving.</p>
+ <p class="macro-note">Save foods or meals with their usual portion values. Write an item's exact name in a meal cell and its calories are counted automatically; each mention counts as one portion.</p>
  <div class="macro-table-wrap">
   <table class="macro-table">
    <thead><tr><th>Item</th><th>kcal</th><th>Protein (g)</th><th>Carbs (g)</th><th>Fat (g)</th><th></th></tr></thead>
@@ -169,12 +156,6 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 <dialog id="editor"><form method="dialog" class="editbox">
  <h2 class="edit-title" id="editTitle">Breakfast</h2><div class="edit-sub" id="editSub">Monday</div>
  <textarea id="entryText" placeholder="Write your meal or training here…" aria-label="Entry text"></textarea>
- <div class="food-picker" id="foodPicker" hidden>
-  <div class="food-picker-label">Add a saved food or meal</div>
-  <div class="food-picker-row"><select id="foodSelect" aria-label="Choose a saved food"><option value="">Choose from Common macros…</option></select><input id="foodQuantity" type="number" min="0.01" step="any" value="1" aria-label="Number of portions"><button type="button" id="addFoodButton">Add</button></div>
-  <div class="food-picker-note" id="foodPickerNote">Choose an item and the number of portions to add it to this meal.</div>
-  <div class="selected-foods" id="selectedFoods"></div>
- </div>
  <p class="edit-help" id="entryHelp" hidden>For automatic totals, enter calorie amounts separated by a plus sign (e.g. 100 + 200) or put each amount on a new line. The total will appear in the weekly planner.</p>
  <div class="dialog-actions"><button type="button" class="delete" id="clear">Clear entry</button><button type="button" id="cancel">Cancel</button><button type="button" class="save" id="save">Save</button></div>
 </form></dialog>
@@ -201,7 +182,7 @@ function sanitizeFoods(value){
  return output;
 }
 let foods={};try{foods=sanitizeFoods(JSON.parse(localStorage.getItem(foodStoreKey)||'{}'));}catch(e){foods={};}
-let weekStart=monday(new Date()),editing=null,editingFoods=[];
+let weekStart=monday(new Date()),editing=null;
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 function monday(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
@@ -225,9 +206,38 @@ function addGrocery(text){const value=text.trim();if(!value)return;groceries.pus
 function saveMacros(){try{localStorage.setItem(macroStoreKey,JSON.stringify(macros));$('status').textContent='Macro reference saved · '+fmt(new Date(),{hour:'2-digit',minute:'2-digit'});}catch(e){$('status').textContent='Could not save macro reference. Browser storage may be full.';}}
 function saveFoods(){try{localStorage.setItem(foodStoreKey,JSON.stringify(foods));}catch(e){$('status').textContent='Could not save meal selections. Browser storage may be full.';}}
 function cellFoods(date,cat){return (foods[date]&&foods[date][cat])||[];}
-function foodCalories(date){return ['Breakfast','Lunch','Dinner','Snacks'].reduce((sum,cat)=>sum+cellFoods(date,cat).reduce((subtotal,item)=>subtotal+(item.kcal*item.quantity),0),0);}
-function foodCount(date){return ['Breakfast','Lunch','Dinner','Snacks'].reduce((sum,cat)=>sum+cellFoods(date,cat).length,0);}
-function formatQty(value){return Number(value).toLocaleString('en-GB',{maximumFractionDigits:2});}
+function escapeMacroName(value){
+ const specials="\\^$.*+?()[]{}|";
+ return value.split('').map(char=>specials.includes(char)?'\\'+char:char).join('').replace(/\s+/g,'\\s+');
+}
+function matchesSavedMacros(text){
+ const source=String(text||''),occupied=[];let total=0,count=0;
+ const candidates=macros.filter(item=>item.name&&item.name.trim()&&item.kcal!==''&&Number.isFinite(Number(item.kcal))&&Number(item.kcal)>=0)
+  .slice().sort((a,b)=>b.name.trim().length-a.name.trim().length);
+ candidates.forEach(item=>{
+  const phrase=escapeMacroName(item.name.trim());
+  const pattern=new RegExp('(^|[^\\p{L}\\p{N}])('+phrase+')(?=$|[^\\p{L}\\p{N}])','giu');
+  let match;
+  while((match=pattern.exec(source))!==null){
+   const start=match.index+match[1].length,end=start+match[2].length;
+   const overlaps=occupied.some(([left,right])=>start<right&&end>left);
+   if(!overlaps){occupied.push([start,end]);total+=Number(item.kcal);count++;}
+  }
+ });
+ return {total,count};
+}
+function foodCalories(date){
+ const cats=['Breakfast','Lunch','Dinner','Snacks'];
+ const typed=cats.reduce((sum,cat)=>sum+matchesSavedMacros((entries[date]||{})[cat]).total,0);
+ const legacy=cats.reduce((sum,cat)=>sum+cellFoods(date,cat).reduce((subtotal,item)=>subtotal+(item.kcal*item.quantity),0),0);
+ return typed+legacy;
+}
+function foodCount(date){
+ const cats=['Breakfast','Lunch','Dinner','Snacks'];
+ const typed=cats.reduce((sum,cat)=>sum+matchesSavedMacros((entries[date]||{})[cat]).count,0);
+ const legacy=cats.reduce((sum,cat)=>sum+cellFoods(date,cat).length,0);
+ return typed+legacy;
+}
 function renderMacros(){
  const body=$('macroRows'),empty=$('macroEmpty');body.replaceChildren();
  macros.forEach(item=>{
@@ -282,15 +292,8 @@ function renderCellContent(dateCell){
   }else dateCell.textContent=v||'—';
   dateCell.classList.toggle('placeholder',!v&&!hasMeals);return;
  }
- const selected=['Breakfast','Lunch','Dinner','Snacks'].includes(cat)?cellFoods(date,cat):[];
- if(selected.length){
-  dateCell.replaceChildren();
-  if(v){const text=document.createElement('div');text.textContent=v;dateCell.append(text);}
-  const foodList=document.createElement('div');foodList.className='cell-foods';
-  selected.forEach(item=>{const line=document.createElement('div');line.textContent=item.name+' × '+formatQty(item.quantity);foodList.append(line);});
-  dateCell.append(foodList);
- }else dateCell.textContent=v||'—';
- dateCell.classList.toggle('placeholder',!v&&!selected.length);
+ dateCell.textContent=v||'—';
+ dateCell.classList.toggle('placeholder',!v);
 }
 function makeCell(date,cat,todayKey){
  const el=document.createElement('div');el.className='cell'+(cat==='Training'?' training':'')+(cat==='Calories'?' calories':'')+(key(date)===todayKey?' today':'');
@@ -299,6 +302,7 @@ function makeCell(date,cat,todayKey){
 }
 function updateCell(el){renderCellContent(el);}
 function makeDayHead(date,todayKey){const h=document.createElement('div');h.className='dayhead'+(key(date)===todayKey?' today':'');const n=document.createElement('div');n.className='dayname';n.textContent=fmt(date,{weekday:'short'});const d=document.createElement('div');d.className='daynum';d.textContent=String(date.getDate())+(key(date)===todayKey?' ·':'');h.append(n,d);return h;}
+function refreshCalorieCells(){document.querySelectorAll('.cell.calories').forEach(updateCell);}
 function render(){
  const days=Array.from({length:7},(_,i)=>addDays(weekStart,i)),end=days[6],todayKey=key(new Date());
  $('weeklabel').textContent='WEEK '+isoWeek(weekStart)+' · '+weekStart.getFullYear();
@@ -321,19 +325,16 @@ function openEditor(date,cat){
  $('editTitle').textContent=cat;$('editSub').textContent=fmt(d,{weekday:'long'})+' · '+fmt(d,{day:'numeric',month:'long',year:'numeric'});
  $('entryText').value=(entries[date]||{})[cat]||'';
  $('entryHelp').hidden=cat!=='Calories';
- $('foodPicker').hidden=!['Breakfast','Lunch','Dinner','Snacks'].includes(cat);
- editingFoods=$('foodPicker').hidden?[]:cellFoods(date,cat).map(item=>({...item}));
- if(!$('foodPicker').hidden)renderFoodPicker();
  $('entryText').placeholder=cat==='Calories'?'100 + 200 (or one amount per line)…':'Write your meal or training here…';
  $('editor').showModal();setTimeout(()=>$('entryText').focus(),30);
 }
-function closeEditor(){$('editor').close();editing=null;editingFoods=[];}
+function closeEditor(){$('editor').close();editing=null;}
 function commit(){
  if(!editing)return;const value=$('entryText').value.trim(),date=editing.date,cat=editing.cat;entries[date]=entries[date]||{};
  if(value)entries[date][cat]=value;else delete entries[date][cat];if(!Object.keys(entries[date]).length)delete entries[date];
- if(['Breakfast','Lunch','Dinner','Snacks'].includes(cat)){
-  foods[date]=foods[date]||{};if(editingFoods.length)foods[date][cat]=editingFoods.map(item=>({...item}));else delete foods[date][cat];
-  if(!Object.keys(foods[date]).length)delete foods[date];saveFoods();
+ if(['Breakfast','Lunch','Dinner','Snacks'].includes(cat)&&foods[date]&&foods[date][cat]){
+  // Retire any legacy picker selections when this meal is next edited.
+  delete foods[date][cat];if(!Object.keys(foods[date]).length)delete foods[date];saveFoods();
  }
  saveData();closeEditor();render();
 }
@@ -342,16 +343,6 @@ $('next').addEventListener('click',()=>{weekStart=addDays(weekStart,7);render();
 $('today').addEventListener('click',()=>{weekStart=monday(new Date());render();});
 $('save').addEventListener('click',commit);$('cancel').addEventListener('click',closeEditor);$('clear').addEventListener('click',()=>{$('entryText').value='';commit();});
 $('entryText').addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter')commit();});
-$('addFoodButton').addEventListener('click',()=>{
- if(!editing)return;const item=macros.find(x=>x.id===$('foodSelect').value),quantity=Number($('foodQuantity').value);
- if(!item||item.kcal===''||!Number.isFinite(Number(item.kcal))||Number(item.kcal)<0||!Number.isFinite(quantity)||quantity<=0)return;
- editingFoods.push({id:makeId(),macroId:item.id,name:item.name,kcal:Number(item.kcal),quantity});
- $('foodSelect').value='';$('foodQuantity').value='1';renderFoodPicker();
-});
-$('selectedFoods').addEventListener('click',e=>{
- const button=e.target.closest('button[data-remove-selected-food]');if(!button)return;
- editingFoods=editingFoods.filter(item=>item.id!==button.dataset.removeSelectedFood);renderFoodPicker();
-});
 document.addEventListener('click',e=>{const cell=e.target.closest('.cell[data-date]');if(cell)openEditor(cell.dataset.date,cell.dataset.cat);});
 document.addEventListener('keydown',e=>{const cell=e.target.closest&&e.target.closest('.cell[data-date]');if(cell&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openEditor(cell.dataset.date,cell.dataset.cat);}});
 $('export').addEventListener('click',()=>{
@@ -384,16 +375,16 @@ $('clearCompleted').addEventListener('click',()=>{groceries=groceries.filter(x=>
 $('macroForm').addEventListener('submit',e=>{
  e.preventDefault();const name=$('macroName').value.trim();if(!name)return;
  macros.push({id:makeId(),name,kcal:$('macroKcal').value,protein:$('macroProtein').value,carbs:$('macroCarbs').value,fat:$('macroFat').value});
- saveMacros();renderMacros();$('macroForm').reset();$('macroName').focus();
+ saveMacros();renderMacros();refreshCalorieCells();$('macroForm').reset();$('macroName').focus();
 });
 $('macroRows').addEventListener('input',e=>{
  const input=e.target.closest('input[data-macro-id][data-macro-field]');if(!input)return;
  const item=macros.find(x=>x.id===input.dataset.macroId);if(!item)return;
- item[input.dataset.macroField]=input.value;saveMacros();
+ item[input.dataset.macroField]=input.value;saveMacros();refreshCalorieCells();
 });
 $('macroRows').addEventListener('click',e=>{
  const button=e.target.closest('button[data-remove-macro]');if(!button)return;
- macros=macros.filter(x=>x.id!==button.dataset.removeMacro);saveMacros();renderMacros();
+ macros=macros.filter(x=>x.id!==button.dataset.removeMacro);saveMacros();renderMacros();refreshCalorieCells();
 });
 render();renderGroceries();renderMacros();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();

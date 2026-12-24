@@ -414,7 +414,7 @@ function renderGroceries(){
 }
 function addGrocery(text){const value=text.trim();if(!value)return;groceries.push({id:makeId(),text:value,checked:false});saveGroceries();renderGroceries();}
 
-let ahOfferData=null,ahOfferLoading=true,ahOfferError='',offerFilter='all';
+let ahOfferData=null,otherOfferData=null,ahOfferLoading=true,offerFilter='all';
 function normalizeOfferText(value){
  return String(value||'').toLocaleLowerCase('nl-NL').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
 }
@@ -436,63 +436,108 @@ function formatOfferDate(value){
  const date=new Date(value+'T12:00:00');
  return Number.isNaN(date.getTime())?value:date.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 }
+function formatOfferPrice(value){
+ const number=Number(value);
+ return Number.isFinite(number)?new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(number):'';
+}
+function getOfferStores(){
+ const stores=[];
+ if(ahOfferData&&ahOfferData.status==='ok'&&Array.isArray(ahOfferData.offers)){
+  stores.push({key:'ah',name:'Albert Heijn',status:'ok',offers:ahOfferData.offers,folderUrl:ahOfferData.folderUrl||'https://www.ah.nl/bonus/folder',generatedAt:ahOfferData.generatedAt,startDate:ahOfferData.startDate,endDate:ahOfferData.endDate});
+ }
+ const records=otherOfferData&&otherOfferData.retailers?otherOfferData.retailers:{};
+ ['jumbo','lidl','aldi'].forEach(key=>{
+  const record=records[key];
+  if(record&&Array.isArray(record.offers)&&['ok','stale'].includes(record.status)){
+   stores.push({key:key,name:record.retailer||key,status:record.status,offers:record.offers,folderUrl:record.folderUrl,generatedAt:record.generatedAt});
+  }
+ });
+ return stores;
+}
+function updateRetailerCards(){
+ const records=otherOfferData&&otherOfferData.retailers?otherOfferData.retailers:{};
+ const definitions=[
+  {key:'ah',count:'ahOfferCount',state:'ahRetailerState',link:'ahRetailerLink',fallback:'https://www.ah.nl/bonus/folder'},
+  {key:'jumbo',count:'jumboOfferCount',state:'jumboRetailerState',link:'jumboRetailerLink',fallback:'https://www.jumbo.com/acties/weekaanbiedingen'},
+  {key:'lidl',count:'lidlOfferCount',state:'lidlRetailerState',link:'lidlRetailerLink',fallback:'https://www.lidl.nl/'},
+  {key:'aldi',count:'aldiOfferCount',state:'aldiRetailerState',link:'aldiRetailerLink',fallback:'https://www.aldi.nl/folders.html'}
+ ];
+ definitions.forEach(def=>{
+  let record=null;
+  if(def.key==='ah'&&ahOfferData&&ahOfferData.status==='ok'){
+   record={status:'ok',offers:ahOfferData.offers,folderUrl:ahOfferData.folderUrl,startDate:ahOfferData.startDate,endDate:ahOfferData.endDate};
+  }else if(def.key!=='ah')record=records[def.key]||null;
+  const count=$(def.count),state=$(def.state),link=$(def.link);
+  link.href=record&&record.folderUrl?record.folderUrl:def.fallback;
+  if(ahOfferLoading&&!record){state.textContent='Loading offers';count.textContent='—';return;}
+  if(record&&Array.isArray(record.offers)&&['ok','stale'].includes(record.status)){
+   count.textContent=record.offers.length.toLocaleString('en-GB');
+   if(record.status==='stale')state.textContent='Using saved data';
+   else if(record.startDate&&record.endDate)state.textContent='Live · '+formatOfferDate(record.startDate)+'–'+formatOfferDate(record.endDate);
+   else state.textContent='Live · current offers';
+  }else{
+   count.textContent='—';
+   state.textContent=record&&record.status==='unavailable'?'Temporarily unavailable':'Awaiting first refresh';
+  }
+ });
+}
 function renderWeeklyOffers(){
  const status=$('offersStatus'),summary=$('offersSummary'),list=$('offerMatches'),period=$('offersPeriod');
- const folder=$('ahFolderLink'),retailerState=$('ahRetailerState'),retailerCount=$('ahOfferCount');
  const matchedCount=$('offersMatchedCount'),totalCount=$('offersTotalCount');
  const filterAll=$('offerFilterAll'),filterDirect=$('offerFilterDirect');
  list.replaceChildren();summary.textContent='';
- folder.href=ahOfferData&&ahOfferData.folderUrl?ahOfferData.folderUrl:'https://www.ah.nl/bonus/folder';
  filterAll.setAttribute('aria-pressed',String(offerFilter==='all'));
  filterDirect.setAttribute('aria-pressed',String(offerFilter==='direct'));
  if(ahOfferLoading){
-  status.textContent='Loading the latest Albert Heijn offers…';status.classList.remove('is-live');
-  retailerState.textContent='Loading offers';retailerCount.textContent='—';
-  matchedCount.textContent='—';totalCount.textContent='—';return;
+  status.textContent='Loading current offers from all four supermarkets…';status.classList.remove('is-live');
+  matchedCount.textContent='—';totalCount.textContent='—';updateRetailerCards();return;
  }
- if(!ahOfferData||ahOfferData.status!=='ok'||!Array.isArray(ahOfferData.offers)){
-  status.textContent=ahOfferError?'Could not load the latest offers. The next automatic refresh will try again.':'The first automatic AH offer refresh has not completed yet.';
-  status.classList.remove('is-live');retailerState.textContent='Temporarily unavailable';
-  retailerCount.textContent='—';matchedCount.textContent='0';totalCount.textContent='0';return;
+ const stores=getOfferStores();
+ updateRetailerCards();
+ if(!stores.length){
+  status.textContent='Could not load the latest offers. The next automatic refresh will try again.';
+  status.classList.remove('is-live');matchedCount.textContent='0';totalCount.textContent='0';return;
  }
- const updated=ahOfferData.generatedAt?new Date(ahOfferData.generatedAt):null;
- status.textContent='Offers updated '+(updated&&!Number.isNaN(updated.getTime())?updated.toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'automatically')+'.';
+ const stale=stores.filter(store=>store.status==='stale').length;
+ const times=stores.map(store=>new Date(store.generatedAt||0).getTime()).filter(value=>Number.isFinite(value)&&value>0);
+ const latest=times.length?new Date(Math.max(...times)):null;
+ status.textContent=stores.length+' of 4 supermarket feeds available'+(stale?' · '+stale+' using saved data':'')+(latest?' · Updated '+latest.toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'')+'.';
  status.classList.add('is-live');
- retailerState.textContent='Live · '+formatOfferDate(ahOfferData.startDate)+'–'+formatOfferDate(ahOfferData.endDate);
- retailerCount.textContent=ahOfferData.offers.length.toLocaleString('en-GB');
- const start=formatOfferDate(ahOfferData.startDate),end=formatOfferDate(ahOfferData.endDate);
- period.textContent=start&&end?'Bonus period · '+start+'–'+end:'Current Bonus period';
+ const periods=stores.filter(store=>store.startDate&&store.endDate).map(store=>store.name+' '+formatOfferDate(store.startDate)+'–'+formatOfferDate(store.endDate));
+ period.textContent=periods.length?periods.join(' · '):'Current and upcoming offers';
  const activeItems=groceries.filter(item=>!item.checked);
  if(!activeItems.length){
   matchedCount.textContent='0';totalCount.textContent='0';
   summary.textContent='Your remaining shopping list is empty. Add items above to see matching offers.';
-  const empty=document.createElement('div');empty.className='offer-empty';empty.textContent='Your AH offers will appear here when you add items to your shopping list.';
+  const empty=document.createElement('div');empty.className='offer-empty';empty.textContent='Your supermarket offers will appear here when you add items to your shopping list.';
   list.append(empty);return;
  }
+ const retailerOrder={ah:0,jumbo:1,lidl:2,aldi:3},allOffers=[];
+ stores.forEach(store=>store.offers.forEach(offer=>allOffers.push({...offer,retailerKey:store.key,retailerName:store.name})));
  const groups=[];
  activeItems.forEach(item=>{
   const matches=[];
-  ahOfferData.offers.forEach(offer=>{
+  allOffers.forEach(offer=>{
    const level=matchOfferTitle(item.text,offer.title);
-   if(level)matches.push({offer,level});
+   if(level)matches.push({offer:offer,level:level});
   });
-  matches.sort((a,b)=>(a.level==='direct'?0:1)-(b.level==='direct'?0:1)||String(a.offer.title).localeCompare(String(b.offer.title),'nl'));
-  const unique=[],seen=new Set();
+  matches.sort((a,b)=>retailerOrder[a.offer.retailerKey]-retailerOrder[b.offer.retailerKey]||(a.level==='direct'?0:1)-(b.level==='direct'?0:1)||String(a.offer.title).localeCompare(String(b.offer.title),'nl'));
+  const seen=new Set(),unique=[];
   matches.forEach(match=>{
-   const key=normalizeOfferText(match.offer.title)+'|'+normalizeOfferText(match.offer.offerText);
+   const key=match.offer.retailerKey+'|'+normalizeOfferText(match.offer.title)+'|'+normalizeOfferText(match.offer.offerText||'');
    if(!seen.has(key)){seen.add(key);unique.push(match);}
   });
-  if(unique.length)groups.push({item,matches:unique});
+  if(unique.length)groups.push({item:item,matches:unique});
  });
  const directGroups=groups.filter(group=>group.matches.some(match=>match.level==='direct')).length;
  const totalOffers=groups.reduce((count,group)=>count+group.matches.length,0);
  matchedCount.textContent=groups.length.toLocaleString('en-GB');
  totalCount.textContent=totalOffers.toLocaleString('en-GB');
- summary.textContent=groups.length+' of '+activeItems.length+' remaining shopping-list items have '+(groups.length===1?'a':'')+' possible AH offer match'+(groups.length===1?'':'es')+'. '+directGroups+' item'+(directGroups===1?' has':'s have')+' a name match.';
- const visibleGroups=groups.map(group=>({
-  ...group,
-  matches:offerFilter==='direct'?group.matches.filter(match=>match.level==='direct'):group.matches
- })).filter(group=>group.matches.length);
+ summary.textContent=groups.length+' of '+activeItems.length+' remaining shopping-list items match offers across '+stores.length+' supermarket'+(stores.length===1?'':'s')+'. '+directGroups+' item'+(directGroups===1?' has':'s have')+' a name match.';
+ const visibleGroups=groups.map(group=>{
+  const matches=offerFilter==='direct'?group.matches.filter(match=>match.level==='direct'):group.matches;
+  return {item:group.item,matches:matches};
+ }).filter(group=>group.matches.length);
  if(!visibleGroups.length){
   const empty=document.createElement('div');empty.className='offer-empty';
   empty.textContent=offerFilter==='direct'?'No name matches found. Try “All matches” to include possible matches.':'No direct or close name matches found for your remaining list.';
@@ -504,36 +549,50 @@ function renderWeeklyOffers(){
   const title=document.createElement('h3');title.textContent=group.item.text;
   const count=document.createElement('span');count.className='offer-match-count';count.textContent=group.matches.length+' '+(group.matches.length===1?'offer':'offers');
   header.append(title,count);card.append(header);
-  group.matches.slice(0,6).forEach(match=>{
-   const row=document.createElement('div');row.className='offer-product';
+  group.matches.slice(0,8).forEach(match=>{
+   const offer=match.offer,row=document.createElement('div');row.className='offer-product';
    const main=document.createElement('div');main.className='offer-product-main';
-   const name=match.offer.productUrl?document.createElement('a'):document.createElement('span');
-   name.className='offer-product-name';name.textContent=match.offer.title;
-   if(match.offer.productUrl){name.href=match.offer.productUrl;name.target='_blank';name.rel='noopener';}
+   const retailer=document.createElement('div');retailer.className='offer-retailer-name';retailer.textContent=offer.retailerName;main.append(retailer);
+   const name=offer.productUrl?document.createElement('a'):document.createElement('span');
+   name.className='offer-product-name';name.textContent=offer.title;
+   if(offer.productUrl){name.href=offer.productUrl;name.target='_blank';name.rel='noopener';}
    main.append(name);
    const detail=document.createElement('div');detail.className='offer-product-detail';
-   const detailParts=[];
-   if(match.offer.offerText)detailParts.push(match.offer.offerText);
-   if(match.offer.subtitle&&match.offer.subtitle!==match.offer.title)detailParts.push(match.offer.subtitle);
-   if(match.offer.section&&match.offer.section!=='AH Bonus')detailParts.push(match.offer.section);
-   detail.textContent=detailParts.join(' · ')||'Included in the current AH Bonus folder';
-   main.append(detail);
+   const parts=[];
+   if(offer.offerText)parts.push(offer.offerText);
+   if(offer.subtitle&&offer.subtitle!==offer.title)parts.push(offer.subtitle);
+   if(offer.section&&offer.section!=='AH Bonus'&&offer.section!=='Bonus')parts.push(offer.section);
+   if(offer.validFrom&&offer.validFrom>new Date().toISOString().slice(0,10))parts.push('From '+formatOfferDate(offer.validFrom));
+   if(offer.validUntil)parts.push('Until '+formatOfferDate(offer.validUntil));
+   if(offer.unitPrice&&offer.unit)parts.push(formatOfferPrice(offer.unitPrice)+' / '+offer.unit);
+   detail.textContent=parts.join(' · ')||'Included in the current folder';main.append(detail);
+   const side=document.createElement('div');side.className='offer-product-side';
+   if(typeof offer.price==='number'){
+    const price=document.createElement('strong');price.className='offer-price';price.textContent=formatOfferPrice(offer.price);side.append(price);
+    if(typeof offer.originalPrice==='number'&&offer.originalPrice>offer.price){
+     const was=document.createElement('s');was.className='offer-was-price';was.textContent=formatOfferPrice(offer.originalPrice);side.append(was);
+    }
+    if(offer.multiBuyQuantity&&Number(offer.multiBuyQuantity)>1){
+     const quantity=document.createElement('span');quantity.className='offer-price-note';quantity.textContent=offer.multiBuyQuantity+' items';side.append(quantity);
+    }
+   }
    const kind=document.createElement('span');kind.className='offer-match-type'+(match.level==='similar'?' possible':'');
-   kind.textContent=match.level==='direct'?'Name match':'Possible match';
-   row.append(main,kind);card.append(row);
+   kind.textContent=match.level==='direct'?'Name match':'Possible match';side.append(kind);
+   row.append(main,side);card.append(row);
   });
-  if(group.matches.length>6){const more=document.createElement('div');more.className='offer-product-detail';more.textContent='+'+(group.matches.length-6)+' more matching offers';card.append(more);}
+  if(group.matches.length>8){const more=document.createElement('div');more.className='offer-product-detail';more.textContent='+'+(group.matches.length-8)+' more matching offers';card.append(more);}
   list.append(card);
  });
 }
 async function loadWeeklyOffers(){
- try{
-  const response=await fetch('./data/ah-offers.json',{cache:'no-store'});
-  if(!response.ok)throw new Error('HTTP '+response.status);
-  ahOfferData=await response.json();
-  if(ahOfferData.status!=='ok')ahOfferData=null;
- }catch(error){ahOfferData=null;ahOfferError=String(error&&error.message||error);}
- finally{ahOfferLoading=false;renderWeeklyOffers();}
+ const results=await Promise.allSettled([
+  fetch('./data/ah-offers.json',{cache:'no-store'}).then(response=>{if(!response.ok)throw new Error('AH HTTP '+response.status);return response.json();}),
+  fetch('./data/other-offers.json',{cache:'no-store'}).then(response=>{if(!response.ok)throw new Error('Other retailers HTTP '+response.status);return response.json();})
+ ]);
+ if(results[0].status==='fulfilled')ahOfferData=results[0].value;
+ if(results[1].status==='fulfilled')otherOfferData=results[1].value;
+ ahOfferLoading=false;
+ renderWeeklyOffers();
 }
 function saveMacros(){try{localStorage.setItem(macroStoreKey,JSON.stringify(macros));$('status').textContent='Macro reference saved · '+fmt(new Date(),{hour:'2-digit',minute:'2-digit'});}catch(e){$('status').textContent='Could not save macro reference. Browser storage may be full.';}}
 function saveFoods(){try{localStorage.setItem(foodStoreKey,JSON.stringify(foods));}catch(e){$('status').textContent='Could not save meal selections. Browser storage may be full.';}}

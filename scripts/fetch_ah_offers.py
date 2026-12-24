@@ -26,6 +26,7 @@ API_ROOT = "https://api.ah.nl/mobile-services/"
 AUTH_URL = "https://api.ah.nl/mobile-auth/v1/auth/token/anonymous"
 
 BASE_HEADERS = {
+    "x-dynatrace": "MT_3_4_772337796_1_fae7f753-3422-4a18-83c1-b8e8d21caace_0_1589_109",
     "x-application": "AHWEBSHOP",
     "user-agent": "Appie/8.8.2 Model/phone Android/7.0-API24",
     "content-type": "application/json; charset=UTF-8",
@@ -216,6 +217,76 @@ def unpack_products(
     return products
 
 
+
+def offers_from_initial_state(html_text: str, start_date: str = "", end_date: str = "") -> list[dict[str, Any]]:
+    """Fallback for the public AH Bonus page's server-rendered offer state."""
+    for script_match in re.finditer(r"<script\b[^>]*>(.*?)</script\s*>", html_text, flags=re.IGNORECASE | re.DOTALL):
+        script_text = html.unescape(script_match.group(1)).strip()
+        state_match = re.match(
+            r"window\.__INITIAL_STATE__\s*=\s*(.*?);?\s*$",
+            script_text,
+            flags=re.DOTALL,
+        )
+        if not state_match:
+            continue
+        json_text = state_match.group(1).strip().rstrip(";")
+        json_text = re.sub(r":undefined(?=[,}])", ':"undefined"', json_text)
+        state = json.loads(json_text)
+        collections = state.get("collections", [])
+        if isinstance(collections, dict):
+            collections = list(collections.values())
+        candidates = []
+        if isinstance(collections, list):
+            if len(collections) > 13 and isinstance(collections[13], dict):
+                candidates = collections[13].get("items", [])
+            if not candidates:
+                for collection in collections:
+                    if isinstance(collection, dict):
+                        candidates.extend(collection.get("items", []))
+
+        results = []
+        for offer in candidates:
+            if not isinstance(offer, dict):
+                continue
+            title = first_text(offer.get("title"), offer.get("name"))
+            if not title:
+                continue
+            price = offer.get("price") or {}
+            offer_text = first_text(
+                offer.get("discountDescription"),
+                offer.get("bonusMechanism"),
+                offer.get("subtitle"),
+            )
+            if not offer_text and isinstance(price, dict):
+                now = price.get("now")
+                was = price.get("was")
+                if now is not None and was is not None:
+                    offer_text = f"{now} (was {was})"
+                elif now is not None:
+                    offer_text = str(now)
+            product_ids = offer.get("productIds") or [None]
+            for product_id in product_ids:
+                url = ""
+                if product_id:
+                    product_id_text = str(product_id)
+                    if not product_id_text.startswith("wi"):
+                        product_id_text = "wi" + product_id_text
+                    url = f"https://www.ah.nl/producten/product/{product_id_text}"
+                results.append({
+                    "title": title,
+                    "subtitle": first_text(offer.get("subtitle")),
+                    "offerText": offer_text,
+                    "section": first_text(offer.get("segmentType"), "Bonus"),
+                    "productUrl": url,
+                    "imageUrl": "",
+                    "startDate": start_date,
+                    "endDate": end_date,
+                })
+        if results:
+            return results
+    return []
+
+
 def get_active_period(periods: list[dict[str, Any]], today: date) -> dict[str, Any]:
     parsed: list[tuple[date, date, dict[str, Any]]] = []
     for period in periods:
@@ -254,63 +325,74 @@ def main() -> None:
         "authorization": f"Bearer {token}",
     }
 
-    metadata = api_json(
-        session,
-        API_ROOT + "bonuspage/v1/metadata",
-        headers=auth_headers,
-    )
-    periods = metadata.get("periods", [])
-    if not isinstance(periods, list) or not periods:
-        raise RuntimeError("AH returned no Bonus periods.")
-
     today = datetime.now(ZoneInfo("Europe/Amsterdam")).date()
-    period = get_active_period(periods, today)
-    start_date = str(period["bonusStartDate"])
-    end_date = str(period["bonusEndDate"])
-    lookup_date = today.isoformat()
-    if not (date.fromisoformat(start_date) <= today <= date.fromisoformat(end_date)):
-        lookup_date = start_date
-
-    folder_url = fetch_folder_url(session, start_date)
-    section_metadata = period.get("urlMetadataList", [])
-    if not isinstance(section_metadata, list) or not section_metadata:
-        raise RuntimeError("AH returned no sections for the current Bonus period.")
-
+    folder_url = fetch_folder_url(session, today.isoformat())
+    start_date = ""
+    end_date = ""
     all_offers: list[dict[str, Any]] = []
-    for section in section_metadata:
-        if not isinstance(section, dict) or not section.get("url"):
-            continue
 
-        section_url = str(section["url"])
-        if section_url.startswith("http"):
-            full_url = section_url
-        else:
-            full_url = urljoin(API_ROOT, section_url.lstrip("/"))
-
-        section_payload = api_json(session, full_url, headers=auth_headers)
-        entries = section_payload.get("bonusGroupOrProducts", [])
-        if not isinstance(entries, list):
-            continue
-
-        section_name = first_text(
-            section.get("title"),
-            section.get("description"),
-            section.get("name"),
-            section_payload.get("sectionDescription"),
-            "Bonus",
+    try:
+        metadata = api_json(
+            session,
+            API_ROOT + "bonuspage/v1/metadata",
+            headers=auth_headers,
         )
-        all_offers.extend(
-            unpack_products(
-                session,
-                entries,
-                section_name,
-                start_date,
-                end_date,
-                lookup_date,
-                auth_headers,
+        periods = metadata.get("periods", [])
+        if not isinstance(periods, list) or not periods:
+            raise RuntimeError("AH returned no Bonus periods.")
+
+        period = get_active_period(periods, today)
+        start_date = str(period["bonusStartDate"])
+        end_date = str(period["bonusEndDate"])
+        lookup_date = today.isoformat()
+        if not (date.fromisoformat(start_date) <= today <= date.fromisoformat(end_date)):
+            lookup_date = start_date
+
+        folder_url = fetch_folder_url(session, start_date)
+        section_metadata = period.get("urlMetadataList", [])
+        if not isinstance(section_metadata, list) or not section_metadata:
+            raise RuntimeError("AH returned no sections for the current Bonus period.")
+
+        for section in section_metadata:
+            if not isinstance(section, dict) or not section.get("url"):
+                continue
+
+            section_url = str(section["url"])
+            if section_url.startswith("http"):
+                full_url = section_url
+            else:
+                full_url = urljoin(API_ROOT, section_url.lstrip("/"))
+
+            section_payload = api_json(session, full_url, headers=auth_headers)
+            entries = section_payload.get("bonusGroupOrProducts", [])
+            if not isinstance(entries, list):
+                continue
+
+            section_name = first_text(
+                section.get("title"),
+                section.get("description"),
+                section.get("name"),
+                section_payload.get("sectionDescription"),
+                "Bonus",
             )
-        )
-        time.sleep(0.15)
+            all_offers.extend(
+                unpack_products(
+                    session,
+                    entries,
+                    section_name,
+                    start_date,
+                    end_date,
+                    lookup_date,
+                    auth_headers,
+                )
+            )
+            time.sleep(0.15)
+
+    except (requests.RequestException, RuntimeError, ValueError, KeyError) as api_error:
+        print(f"AH mobile-services endpoint unavailable ({api_error}); trying the public Bonus page.")
+        page_response = session.get("https://www.ah.nl/bonus", timeout=45)
+        page_response.raise_for_status()
+        all_offers = offers_from_initial_state(page_response.text, start_date, end_date)
 
     # Deduplicate overlapping products returned by multiple AH sections.
     unique: dict[tuple[str, str], dict[str, Any]] = {}
@@ -321,8 +403,8 @@ def main() -> None:
     offers = sorted(unique.values(), key=lambda item: item["title"].casefold())
     if not offers:
         raise RuntimeError(
-            "AH returned the weekly sections but no readable offer products. "
-            "The site/API response may have changed; previous data was not replaced."
+            "Neither the public AH mobile-services endpoint nor the public Bonus page "
+            "returned readable offer products. Previous data was not replaced."
         )
 
     output = {

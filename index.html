@@ -112,10 +112,12 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 .recipe-actions button{border:1px solid var(--line);background:transparent;padding:10px 13px;cursor:pointer;color:var(--ink);font-size:11px}
 .recipe-actions .recipe-save{background:var(--ink);color:#fff;border-color:var(--ink)}
 .recipe-actions .recipe-basic{border:0;color:var(--muted);padding-left:0}
-.macro-add{display:grid;grid-template-columns:minmax(90px,1.5fr) repeat(4,minmax(48px,.75fr)) auto;gap:5px;margin-top:14px}
-.macro-add input{width:100%;min-width:0;border:1px solid var(--line);background:#fffefa;border-radius:2px;padding:10px 6px;font:12px Arial,sans-serif;color:var(--ink);outline:none}
-.macro-add input:focus{border-color:#9c9a91}
+.macro-add{display:grid;grid-template-columns:minmax(95px,1fr) minmax(105px,1.4fr) repeat(4,minmax(48px,.7fr)) auto;gap:5px;margin-top:14px}
+.macro-add input,.macro-add select{width:100%;min-width:0;border:1px solid var(--line);background:#fffefa;border-radius:2px;padding:10px 6px;font:12px Arial,sans-serif;color:var(--ink);outline:none}
+.macro-add input:focus,.macro-add select:focus{border-color:#9c9a91}
 .macro-add button{border:1px solid var(--ink);background:var(--ink);color:#fff;padding:0 12px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.macro-add select{cursor:pointer}
+
 .macro-add-hint{font-size:10px;color:var(--muted);margin-top:8px}
 .calorie-display{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0;width:100%;font-variant-numeric:tabular-nums}
 .calorie-parts{color:#aaa69e;font-size:11px;font-weight:400;line-height:1.35;overflow-wrap:anywhere}
@@ -128,7 +130,7 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
  .grocery-head,.macro-head{align-items:center;margin-bottom:17px}
  .grocery-title,.macro-title{font-size:34px}
  .macro-add{grid-template-columns:repeat(2,minmax(0,1fr))}
- .macro-add input:first-child{grid-column:1/-1}
+ .macro-add select,.macro-add input:first-of-type{grid-column:1/-1}
  .macro-add button{min-height:38px}
  .macro-note{margin-top:-7px}
  .calorie-parts{font-size:10px}
@@ -200,14 +202,18 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
   </details>
  </div>
  <form class="macro-add" id="macroForm">
-  <input id="macroName" type="text" maxlength="80" placeholder="Ingredient name" aria-label="Ingredient name" required>
-  <input id="macroKcal" type="number" min="0" step="any" placeholder="kcal" aria-label="Calories in kilocalories">
-  <input id="macroProtein" type="number" min="0" step="any" placeholder="Protein" aria-label="Protein in grams">
-  <input id="macroCarbs" type="number" min="0" step="any" placeholder="Carbs" aria-label="Carbohydrates in grams">
-  <input id="macroFat" type="number" min="0" step="any" placeholder="Fat" aria-label="Fat in grams">
-  <button type="submit">Add ingredient</button>
+  <select id="macroType" aria-label="Entry type">
+   <option value="ingredient">Ingredient</option>
+   <option value="meal">Meal</option>
+  </select>
+  <input id="macroName" type="text" maxlength="80" placeholder="Ingredient name" aria-label="Ingredient or meal name" required>
+  <input class="macro-value-input" id="macroKcal" type="number" min="0" step="any" placeholder="kcal" aria-label="Calories in kilocalories">
+  <input class="macro-value-input" id="macroProtein" type="number" min="0" step="any" placeholder="Protein" aria-label="Protein in grams">
+  <input class="macro-value-input" id="macroCarbs" type="number" min="0" step="any" placeholder="Carbs" aria-label="Carbohydrates in grams">
+  <input class="macro-value-input" id="macroFat" type="number" min="0" step="any" placeholder="Fat" aria-label="Fat in grams">
+  <button type="submit" id="macroSubmit">Add ingredient</button>
  </form>
- <div class="macro-add-hint">Add individual ingredients here. To create a meal, add its name and choose “Build meal” in the Ingredients list.</div>
+ <div class="macro-add-hint" id="macroAddHint">Choose whether the new entry is an ingredient with manually entered values or a meal whose values will be calculated from its ingredients.</div>
 </section>
 </section>
 <footer class="bottom">
@@ -526,10 +532,23 @@ $('groceryItems').addEventListener('click',e=>{
  groceries=groceries.filter(x=>x.id!==button.dataset.removeGrocery);saveGroceries();renderGroceries();
 });
 $('clearCompleted').addEventListener('click',()=>{groceries=groceries.filter(x=>!x.checked);saveGroceries();renderGroceries();});
+function updateMacroCreationType(){
+ const isMeal=$('macroType').value==='meal';
+ document.querySelectorAll('.macro-value-input').forEach(input=>{input.hidden=isMeal;input.required=false;});
+ $('macroName').placeholder=isMeal?'Meal name':'Ingredient name';
+ $('macroName').setAttribute('aria-label',isMeal?'Meal name':'Ingredient name');
+ $('macroSubmit').textContent=isMeal?'Add meal':'Add ingredient';
+ $('macroAddHint').textContent=isMeal?'The meal will be created in the Meals list. You can add its ingredients immediately afterwards.':'Save the nutritional values for this ingredient. You can use it on its own or include it in a meal.';
+}
+$('macroType').addEventListener('change',updateMacroCreationType);
 $('macroForm').addEventListener('submit',e=>{
  e.preventDefault();const name=$('macroName').value.trim();if(!name)return;
- macros.push({id:makeId(),name,kcal:$('macroKcal').value,protein:$('macroProtein').value,carbs:$('macroCarbs').value,fat:$('macroFat').value});
- saveMacros();renderMacros();refreshCalorieCells();$('macroForm').reset();$('macroName').focus();
+ const isMeal=$('macroType').value==='meal',id=makeId();
+ macros.push({id,name,kcal:isMeal?'':$('macroKcal').value,protein:isMeal?'':$('macroProtein').value,carbs:isMeal?'':$('macroCarbs').value,fat:isMeal?'':$('macroFat').value,components:isMeal?[]:null});
+ saveMacros();renderMacros();refreshCalorieCells();$('macroForm').reset();$('macroType').value='ingredient';updateMacroCreationType();$('macroName').focus();
+ if(isMeal){
+  $('mealGroup').open=true;openRecipeEditor(id);
+ }else $('ingredientGroup').open=true;
 });
 $('macroGroups').addEventListener('input',e=>{
  const input=e.target.closest('input[data-macro-id][data-macro-field]');if(!input)return;
@@ -591,7 +610,7 @@ $('recipeBasic').addEventListener('click',()=>{
  const item=macros.find(x=>x.id===recipeEditingId);if(!item)return;
  item.components=null;saveMacros();renderMacros();refreshCalorieCells();$('recipeEditor').close();recipeEditingId=null;recipeDraft=[];
 });
-render();renderGroceries();renderMacros();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();renderGroceries();renderMacros();updateMacroCreationType();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script>
 </body></html>

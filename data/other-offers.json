@@ -1,0 +1,32 @@
+{
+  "source": "PrijsProfeet",
+  "sourceUrl": "https://www.prijsprofeet.nl",
+  "generatedAt": "",
+  "retailers": {
+    "jumbo": {
+      "status": "pending",
+      "retailer": "Jumbo",
+      "retailerKey": "jumbo",
+      "folderUrl": "https://www.jumbo.com/acties/weekaanbiedingen",
+      "offerCount": 0,
+      "offers": []
+    },
+    "lidl": {
+      "status": "pending",
+      "retailer": "Lidl",
+      "retailerKey": "lidl",
+      "folderUrl": "https://www.lidl.nl/",
+      "offerCount": 0,
+      "offers": []
+    },
+    "aldi": {
+      "status": "pending",
+      "retailer": "ALDI",
+      "retailerKey": "aldi",
+      "folderUrl": "https://www.aldi.nl/folders.html",
+      "offerCount": 0,
+      "offers": []
+    }
+  },
+  "note": "Offer refresh has not completed yet."
+}

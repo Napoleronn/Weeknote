@@ -35,7 +35,7 @@ RETAILERS = {
     },
 }
 PAGE_SIZE = 100
-MAX_PAGES = 12
+MAX_PAGES = 30
 LOG = logging.getLogger("weeknote-offers")
 
 

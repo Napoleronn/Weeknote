@@ -351,11 +351,11 @@ function addGrocery(text){const value=text.trim();if(!value)return;groceries.pus
 
 let ahOfferData=null,ahOfferLoading=true,ahOfferError='';
 function normalizeOfferText(value){
- return String(value||'').toLocaleLowerCase('nl-NL').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\\s+/g,' ');
+ return String(value||'').toLocaleLowerCase('nl-NL').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
 }
 function offerTokens(value){
  const ignored=new Set(['ah','de','het','een','en','met','van','voor','in','op','per','the','bio','biologisch','verse','vers','gram','kg','ml','cl','liter','l','stuks','stuk','pack','pak','zak','doos','fles']);
- return normalizeOfferText(value).split(' ').filter(token=>token.length>1&&!ignored.has(token)&&!/^\\d+$/.test(token));
+ return normalizeOfferText(value).split(' ').filter(token=>token.length>1&&!ignored.has(token)&&!(/^\d+$/).test(token));
 }
 function matchOfferTitle(groceryText,offerTitle){
  const query=normalizeOfferText(groceryText),title=normalizeOfferText(offerTitle);

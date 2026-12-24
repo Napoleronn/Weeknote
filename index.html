@@ -169,7 +169,7 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 .offer-product{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid #e8e6e0}
 .offer-product:last-child{border-bottom:0;padding-bottom:0}
 .offer-product-main{min-width:0}
-.offer-retailer-name{font-size:9px;letter-spacing:.11em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:4px}.offer-product-side{display:flex;flex:0 0 auto;flex-direction:column;align-items:flex-end;gap:4px;min-width:70px}.offer-price{font-size:13px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}.offer-was-price{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}.offer-price-note{font-size:9px;color:var(--muted)}
+.offer-product-image{width:44px;height:44px;flex:0 0 44px;object-fit:contain;background:#fff;border:1px solid var(--line);padding:2px}.offer-retailer-name{font-size:9px;letter-spacing:.11em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:4px}.offer-product-side{display:flex;flex:0 0 auto;flex-direction:column;align-items:flex-end;gap:4px;min-width:70px}.offer-price{font-size:13px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}.offer-was-price{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}.offer-price-note{font-size:9px;color:var(--muted)}
 .offer-product-name{display:block;color:var(--ink);font-size:12px;font-weight:600;line-height:1.45;text-decoration:none;overflow-wrap:anywhere}
 a.offer-product-name:hover{text-decoration:underline}
 .offer-product-detail{margin-top:4px;color:var(--muted);font-size:10px;line-height:1.45}
@@ -551,6 +551,9 @@ function renderWeeklyOffers(){
   header.append(title,count);card.append(header);
   group.matches.slice(0,8).forEach(match=>{
    const offer=match.offer,row=document.createElement('div');row.className='offer-product';
+   if(offer.imageUrl){
+    const image=document.createElement('img');image.className='offer-product-image';image.src=offer.imageUrl;image.alt='';image.loading='lazy';image.onerror=()=>image.remove();row.append(image);
+   }
    const main=document.createElement('div');main.className='offer-product-main';
    const retailer=document.createElement('div');retailer.className='offer-retailer-name';retailer.textContent=offer.retailerName;main.append(retailer);
    const name=offer.productUrl?document.createElement('a'):document.createElement('span');
@@ -565,6 +568,8 @@ function renderWeeklyOffers(){
    if(offer.validFrom&&offer.validFrom>new Date().toISOString().slice(0,10))parts.push('From '+formatOfferDate(offer.validFrom));
    if(offer.validUntil)parts.push('Until '+formatOfferDate(offer.validUntil));
    if(offer.unitPrice&&offer.unit)parts.push(formatOfferPrice(offer.unitPrice)+' / '+offer.unit);
+   if(offer.onlineOnly===true)parts.push('Online only');
+   if(offer.inStoreOnly===true)parts.push('In store only');
    detail.textContent=parts.join(' · ')||'Included in the current folder';main.append(detail);
    const side=document.createElement('div');side.className='offer-product-side';
    if(typeof offer.price==='number'){
@@ -574,6 +579,9 @@ function renderWeeklyOffers(){
     }
     if(offer.multiBuyQuantity&&Number(offer.multiBuyQuantity)>1){
      const quantity=document.createElement('span');quantity.className='offer-price-note';quantity.textContent=offer.multiBuyQuantity+' items';side.append(quantity);
+    }
+    if(typeof offer.loyaltyPrice==='number'){
+     const member=document.createElement('span');member.className='offer-price-note';member.textContent=(offer.loyaltyProgram||'Member price')+' '+formatOfferPrice(offer.loyaltyPrice);side.append(member);
     }
    }
    const kind=document.createElement('span');kind.className='offer-match-type'+(match.level==='similar'?' possible':'');

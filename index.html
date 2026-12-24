@@ -64,7 +64,27 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 .macro-table td:not(:first-child) input{text-align:right}
 .macro-delete{border:0;background:none;color:#aaa69e;font-size:18px;cursor:pointer;padding:4px}
 .macro-delete:hover{color:#9b5148}
+.macro-compose{border:0;background:none;color:var(--accent);font-size:10px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;padding:5px 7px;white-space:nowrap}
+.macro-compose:hover{text-decoration:underline}
+.macro-compose.is-recipe{color:var(--muted)}
 .macro-empty{color:#aaa69e;font:italic 15px Georgia,serif;padding:12px 5px}
+.recipe-dialog{width:min(590px,calc(100% - 28px))}
+.recipe-box{padding:24px}
+.recipe-title{font:32px Georgia,serif;margin:0 0 8px}
+.recipe-note{font-size:12px;color:var(--muted);line-height:1.5;margin:0 0 18px}
+.recipe-add{display:grid;grid-template-columns:minmax(0,1fr) 85px auto;gap:7px}
+.recipe-add select,.recipe-add input{min-width:0;width:100%;border:1px solid var(--line);background:#fffefa;border-radius:2px;padding:10px 8px;color:var(--ink);font:13px Arial,sans-serif}
+.recipe-add button{border:1px solid var(--ink);background:var(--ink);color:#fff;padding:0 13px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.recipe-list{margin:15px 0 0;padding:0;list-style:none}
+.recipe-list li{display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--line);font-size:13px}
+.recipe-list li span:first-child{flex:1}
+.recipe-list small{color:var(--muted)}
+.recipe-remove{border:0;background:none;color:#9b5148;font-size:18px;padding:0 5px;cursor:pointer}
+.recipe-empty{font:italic 14px Georgia,serif;color:#aaa69e;padding:14px 2px}
+.recipe-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:20px}
+.recipe-actions button{border:1px solid var(--line);background:transparent;padding:10px 13px;cursor:pointer;color:var(--ink);font-size:11px}
+.recipe-actions .recipe-save{background:var(--ink);color:#fff;border-color:var(--ink)}
+.recipe-actions .recipe-basic{border:0;color:var(--muted);padding-left:0}
 .macro-add{display:grid;grid-template-columns:minmax(90px,1.5fr) repeat(4,minmax(48px,.75fr)) auto;gap:5px;margin-top:14px}
 .macro-add input{width:100%;min-width:0;border:1px solid var(--line);background:#fffefa;border-radius:2px;padding:10px 6px;font:12px Arial,sans-serif;color:var(--ink);outline:none}
 .macro-add input:focus{border-color:#9c9a91}
@@ -159,14 +179,39 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
  <p class="edit-help" id="entryHelp" hidden>For automatic totals, enter calorie amounts separated by a plus sign (e.g. 100 + 200) or put each amount on a new line. The total will appear in the weekly planner.</p>
  <div class="dialog-actions"><button type="button" class="delete" id="clear">Clear entry</button><button type="button" id="cancel">Cancel</button><button type="button" class="save" id="save">Save</button></div>
 </form></dialog>
+<dialog id="recipeEditor" class="recipe-dialog">
+ <div class="recipe-box">
+  <h2 class="recipe-title" id="recipeTitle">Meal ingredients</h2>
+  <p class="recipe-note">Build this meal from items already saved in Common macros. The calories, protein, carbs and fat will be calculated from the ingredients and their quantities.</p>
+  <form id="recipeAddForm" class="recipe-add">
+   <select id="recipeIngredient" aria-label="Ingredient to add"><option value="">Choose an ingredient…</option></select>
+   <input id="recipeQuantity" type="number" min="0.01" step="any" value="1" aria-label="Ingredient quantity">
+   <button type="submit">Add</button>
+  </form>
+  <ul class="recipe-list" id="recipeList"></ul>
+  <div class="recipe-empty" id="recipeEmpty">No ingredients added yet.</div>
+  <div class="recipe-actions">
+   <button type="button" class="recipe-basic" id="recipeBasic">Use manual values</button>
+   <div style="display:flex;gap:8px"><button type="button" id="recipeCancel">Cancel</button><button type="button" class="recipe-save" id="recipeSave">Save ingredients</button></div>
+  </div>
+ </div>
+</dialog>
 <script>
 (function(){
 'use strict';
 const categories=['Breakfast','Lunch','Dinner','Snacks','Training','Calories'],storeKey='weeknote.entries.v1',groceryStoreKey='weeknote.groceries.v1',macroStoreKey='weeknote.macros.v1',foodStoreKey='weeknote.foods.v1';
 let entries={};try{entries=JSON.parse(localStorage.getItem(storeKey)||'{}')||{};}catch(e){entries={};}
 let groceries=[];try{const saved=JSON.parse(localStorage.getItem(groceryStoreKey)||'[]');if(Array.isArray(saved))groceries=saved.filter(x=>x&&typeof x.text==='string').map(x=>({id:String(x.id||makeId()),text:x.text,checked:!!x.checked}));}catch(e){groceries=[];}
-let macros=[];try{const saved=JSON.parse(localStorage.getItem(macroStoreKey)||'[]');if(Array.isArray(saved))macros=saved.filter(x=>x&&typeof x.name==='string').map(x=>({id:String(x.id||makeId()),name:x.name,kcal:String(x.kcal??''),protein:String(x.protein??''),carbs:String(x.carbs??''),fat:String(x.fat??'')}));}catch(e){macros=[];}
+let macros=[];try{const saved=JSON.parse(localStorage.getItem(macroStoreKey)||'[]');if(Array.isArray(saved))macros=saved.filter(x=>x&&typeof x.name==='string').map(normalizeMacro);}catch(e){macros=[];}
 function makeId(){return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():'g'+Date.now().toString(36)+Math.random().toString(36).slice(2);}
+function normalizeComponents(value){
+ if(!Array.isArray(value))return null;
+ return value.filter(x=>x&&typeof x.macroId==='string'&&Number.isFinite(Number(x.quantity))&&Number(x.quantity)>0)
+  .map(x=>({macroId:x.macroId,quantity:Number(x.quantity)}));
+}
+function normalizeMacro(x){
+ return {id:String(x.id||makeId()),name:String(x.name||''),kcal:String(x.kcal??''),protein:String(x.protein??''),carbs:String(x.carbs??''),fat:String(x.fat??''),components:normalizeComponents(x.components)};
+}
 function sanitizeFoods(value){
  const output={};if(!value||typeof value!=='object'||Array.isArray(value))return output;
  Object.entries(value).forEach(([date,day])=>{
@@ -182,7 +227,7 @@ function sanitizeFoods(value){
  return output;
 }
 let foods={};try{foods=sanitizeFoods(JSON.parse(localStorage.getItem(foodStoreKey)||'{}'));}catch(e){foods={};}
-let weekStart=monday(new Date()),editing=null;
+let weekStart=monday(new Date()),editing=null,recipeEditingId=null,recipeDraft=[];
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 function monday(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
@@ -206,13 +251,37 @@ function addGrocery(text){const value=text.trim();if(!value)return;groceries.pus
 function saveMacros(){try{localStorage.setItem(macroStoreKey,JSON.stringify(macros));$('status').textContent='Macro reference saved · '+fmt(new Date(),{hour:'2-digit',minute:'2-digit'});}catch(e){$('status').textContent='Could not save macro reference. Browser storage may be full.';}}
 function saveFoods(){try{localStorage.setItem(foodStoreKey,JSON.stringify(foods));}catch(e){$('status').textContent='Could not save meal selections. Browser storage may be full.';}}
 function cellFoods(date,cat){return (foods[date]&&foods[date][cat])||[];}
+const macroFields=['kcal','protein','carbs','fat'];
+function blankMacroTotals(){return {kcal:0,protein:0,carbs:0,fat:0};}
+function macroTotals(id,trail=[]){
+ const item=macros.find(x=>x.id===id);if(!item)return blankMacroTotals();
+ if(!Array.isArray(item.components))return macroFields.reduce((out,field)=>{const value=Number(item[field]);out[field]=item[field]!==''&&Number.isFinite(value)?value:0;return out;},blankMacroTotals());
+ if(trail.includes(id))return blankMacroTotals();
+ const next=trail.concat(id),total=blankMacroTotals();
+ item.components.forEach(component=>{
+  const part=macroTotals(component.macroId,next);
+  macroFields.forEach(field=>{total[field]+=part[field]*component.quantity;});
+ });
+ return total;
+}
+function formatMacroValue(value){return Number(value).toLocaleString('en-GB',{maximumFractionDigits:2});}
+function macroDependsOn(id,targetId,seen=[]){
+ if(id===targetId)return true;if(seen.includes(id))return false;
+ const item=macros.find(x=>x.id===id);if(!item||!Array.isArray(item.components))return false;
+ return item.components.some(component=>macroDependsOn(component.macroId,targetId,seen.concat(id)));
+}
+function refreshMacroValues(){
+ document.querySelectorAll('#macroRows input[data-macro-id][data-macro-field]').forEach(input=>{
+  const item=macros.find(x=>x.id===input.dataset.macroId);if(item&&Array.isArray(item.components))input.value=formatMacroValue(macroTotals(item.id)[input.dataset.macroField]);
+ });
+}
 function escapeMacroName(value){
  const specials="\\^$.*+?()[]{}|";
  return value.split('').map(char=>specials.includes(char)?'\\'+char:char).join('').replace(/\s+/g,'\\s+');
 }
 function matchesSavedMacros(text){
  const source=String(text||''),occupied=[];let total=0,count=0;
- const candidates=macros.filter(item=>item.name&&item.name.trim()&&item.kcal!==''&&Number.isFinite(Number(item.kcal))&&Number(item.kcal)>=0)
+ const candidates=macros.filter(item=>item.name&&item.name.trim()&&macroTotals(item.id).kcal>=0&&(Array.isArray(item.components)||item.kcal!==''))
   .slice().sort((a,b)=>b.name.trim().length-a.name.trim().length);
  candidates.forEach(item=>{
   const phrase=escapeMacroName(item.name.trim());
@@ -221,7 +290,7 @@ function matchesSavedMacros(text){
   while((match=pattern.exec(source))!==null){
    const start=match.index+match[1].length,end=start+match[2].length;
    const overlaps=occupied.some(([left,right])=>start<right&&end>left);
-   if(!overlaps){occupied.push([start,end]);total+=Number(item.kcal);count++;}
+   if(!overlaps){occupied.push([start,end]);total+=macroTotals(item.id).kcal;count++;}
   }
  });
  return {total,count};
@@ -243,11 +312,17 @@ function renderMacros(){
  macros.forEach(item=>{
   const tr=document.createElement('tr');
   [['name','text','Food name'],['kcal','number','Calories'],['protein','number','Protein'],['carbs','number','Carbohydrates'],['fat','number','Fat']].forEach(([field,type,label])=>{
-   const td=document.createElement('td'),input=document.createElement('input');input.type=type;input.value=item[field];input.dataset.macroId=item.id;input.dataset.macroField=field;input.setAttribute('aria-label',item.name+' — '+label);
-   if(type==='number'){input.min='0';input.step='any';input.inputMode='decimal';}
+   const td=document.createElement('td'),input=document.createElement('input');input.type=type;input.dataset.macroId=item.id;input.dataset.macroField=field;input.setAttribute('aria-label',item.name+' — '+label);
+   const isRecipe=Array.isArray(item.components);
+   input.value=field==='name'?item.name:(isRecipe?formatMacroValue(macroTotals(item.id)[field]):item[field]);
+   if(type==='number'){input.min='0';input.step='any';input.inputMode='decimal';if(isRecipe){input.readOnly=true;input.title='Calculated from ingredients';}}
    td.append(input);tr.append(td);
   });
-  const action=document.createElement('td'),remove=document.createElement('button');remove.type='button';remove.className='macro-delete';remove.textContent='×';remove.dataset.removeMacro=item.id;remove.setAttribute('aria-label','Remove '+item.name);action.append(remove);tr.append(action);body.append(tr);
+  const action=document.createElement('td'),compose=document.createElement('button'),remove=document.createElement('button');
+  compose.type='button';compose.className='macro-compose'+(Array.isArray(item.components)?' is-recipe':'');compose.textContent=Array.isArray(item.components)?'EDIT INGREDIENTS':'BUILD MEAL';compose.dataset.composeMacro=item.id;
+  compose.setAttribute('aria-label',(Array.isArray(item.components)?'Edit ingredients for ':'Build meal from ingredients: ')+item.name);
+  remove.type='button';remove.className='macro-delete';remove.textContent='×';remove.dataset.removeMacro=item.id;remove.setAttribute('aria-label','Remove '+item.name);
+  action.append(compose,remove);tr.append(action);body.append(tr);
  });
  empty.hidden=macros.length>0;
 }
@@ -346,7 +421,7 @@ $('entryText').addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==
 document.addEventListener('click',e=>{const cell=e.target.closest('.cell[data-date]');if(cell)openEditor(cell.dataset.date,cell.dataset.cat);});
 document.addEventListener('keydown',e=>{const cell=e.target.closest&&e.target.closest('.cell[data-date]');if(cell&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openEditor(cell.dataset.date,cell.dataset.cat);}});
 $('export').addEventListener('click',()=>{
- const blob=new Blob([JSON.stringify({app:'Weeknote',version:4,exported:new Date().toISOString(),entries,groceries,macros,foods},null,2)],{type:'application/json'});
+ const blob=new Blob([JSON.stringify({app:'Weeknote',version:5,exported:new Date().toISOString(),entries,groceries,macros,foods},null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='weeknote-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 $('import').addEventListener('click',()=>$('file').click());
@@ -356,7 +431,7 @@ $('file').addEventListener('change',async e=>{
   if(!confirm('Import this backup? It will replace the meal, training and grocery entries currently saved in this browser.'))return;
   entries=incoming;saveData();
   if(Array.isArray(data.groceries)){groceries=data.groceries.filter(x=>x&&typeof x.text==='string').map(x=>({id:String(x.id||makeId()),text:x.text,checked:!!x.checked}));saveGroceries();renderGroceries();}
-  if(Array.isArray(data.macros)){macros=data.macros.filter(x=>x&&typeof x.name==='string').map(x=>({id:String(x.id||makeId()),name:x.name,kcal:String(x.kcal??''),protein:String(x.protein??''),carbs:String(x.carbs??''),fat:String(x.fat??'')}));saveMacros();renderMacros();}
+  if(Array.isArray(data.macros)){macros=data.macros.filter(x=>x&&typeof x.name==='string').map(normalizeMacro);saveMacros();renderMacros();}
   foods=sanitizeFoods(data.foods||{});saveFoods();
   render();$('status').textContent='Backup imported successfully.';
  }catch(err){alert('That file does not look like a valid Weeknote backup.');}finally{e.target.value='';}
@@ -380,11 +455,56 @@ $('macroForm').addEventListener('submit',e=>{
 $('macroRows').addEventListener('input',e=>{
  const input=e.target.closest('input[data-macro-id][data-macro-field]');if(!input)return;
  const item=macros.find(x=>x.id===input.dataset.macroId);if(!item)return;
- item[input.dataset.macroField]=input.value;saveMacros();refreshCalorieCells();
+ if(input.dataset.macroField!=='name'&&Array.isArray(item.components))return;
+ item[input.dataset.macroField]=input.value;saveMacros();refreshMacroValues();refreshCalorieCells();
 });
 $('macroRows').addEventListener('click',e=>{
+ const compose=e.target.closest('button[data-compose-macro]');
+ if(compose){openRecipeEditor(compose.dataset.composeMacro);return;}
  const button=e.target.closest('button[data-remove-macro]');if(!button)return;
+ const usedBy=macros.filter(item=>Array.isArray(item.components)&&item.components.some(component=>component.macroId===button.dataset.removeMacro));
+ if(usedBy.length){alert('This item is used in: '+usedBy.map(item=>item.name).join(', ')+'. Remove it from those ingredient lists first.');return;}
  macros=macros.filter(x=>x.id!==button.dataset.removeMacro);saveMacros();renderMacros();refreshCalorieCells();
+});
+function renderRecipeEditor(){
+ const select=$('recipeIngredient'),list=$('recipeList');select.replaceChildren();
+ const prompt=document.createElement('option');prompt.value='';prompt.textContent='Choose an ingredient…';select.append(prompt);
+ macros.filter(item=>item.id!==recipeEditingId&&!macroDependsOn(item.id,recipeEditingId)).forEach(item=>{
+  const option=document.createElement('option');option.value=item.id;option.textContent=item.name;select.append(option);
+ });
+ list.replaceChildren();
+ recipeDraft.forEach((component,index)=>{
+  const item=macros.find(x=>x.id===component.macroId);if(!item)return;
+  const row=document.createElement('li'),name=document.createElement('span'),quantity=document.createElement('small'),remove=document.createElement('button');
+  name.textContent=item.name;quantity.textContent='× '+formatMacroValue(component.quantity);
+  remove.type='button';remove.className='recipe-remove';remove.textContent='×';remove.dataset.removeRecipeIndex=String(index);remove.setAttribute('aria-label','Remove '+item.name);
+  row.append(name,quantity,remove);list.append(row);
+ });
+ $('recipeEmpty').hidden=recipeDraft.length>0;
+}
+function openRecipeEditor(id){
+ const item=macros.find(x=>x.id===id);if(!item)return;
+ recipeEditingId=id;recipeDraft=Array.isArray(item.components)?item.components.map(x=>({...x})):[];
+ $('recipeTitle').textContent='Ingredients · '+item.name;renderRecipeEditor();$('recipeEditor').showModal();
+}
+$('recipeAddForm').addEventListener('submit',e=>{
+ e.preventDefault();const macroId=$('recipeIngredient').value,quantity=Number($('recipeQuantity').value);
+ if(!macroId||!Number.isFinite(quantity)||quantity<=0)return;
+ if(macroId===recipeEditingId||macroDependsOn(macroId,recipeEditingId))return;
+ recipeDraft.push({macroId,quantity});$('recipeIngredient').value='';$('recipeQuantity').value='1';renderRecipeEditor();
+});
+$('recipeList').addEventListener('click',e=>{
+ const button=e.target.closest('button[data-remove-recipe-index]');if(!button)return;
+ recipeDraft.splice(Number(button.dataset.removeRecipeIndex),1);renderRecipeEditor();
+});
+$('recipeCancel').addEventListener('click',()=>{$('recipeEditor').close();recipeEditingId=null;recipeDraft=[];});
+$('recipeSave').addEventListener('click',()=>{
+ const item=macros.find(x=>x.id===recipeEditingId);if(!item||!recipeDraft.length){alert('Add at least one ingredient before saving.');return;}
+ item.components=recipeDraft.map(x=>({...x}));saveMacros();renderMacros();refreshCalorieCells();$('recipeEditor').close();recipeEditingId=null;recipeDraft=[];
+});
+$('recipeBasic').addEventListener('click',()=>{
+ const item=macros.find(x=>x.id===recipeEditingId);if(!item)return;
+ item.components=null;saveMacros();renderMacros();refreshCalorieCells();$('recipeEditor').close();recipeEditingId=null;recipeDraft=[];
 });
 render();renderGroceries();renderMacros();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();

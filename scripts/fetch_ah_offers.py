@@ -17,7 +17,7 @@ from typing import Any
 from urllib.parse import urljoin
 from zoneinfo import ZoneInfo
 
-import requests
+from curl_cffi import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "data" / "ah-offers.json"
@@ -45,7 +45,7 @@ def fetch_folder_url(session: requests.Session, start_date: str) -> str:
         )
         if match:
             return urljoin(FOLDER_OVERVIEW, html.unescape(match.group(1)))
-    except requests.RequestException:
+    except Exception:
         # The offer API below remains authoritative; keep a predictable folder
         # link if the overview page is temporarily unavailable.
         pass
@@ -218,6 +218,106 @@ def unpack_products(
 
 
 
+
+def fetch_graphql_offers(
+    session: requests.Session,
+    start_date: str,
+    end_date: str,
+) -> list[dict[str, Any]]:
+    """Fetch national public Bonus promotions through AH's public web GraphQL API."""
+    query = """
+    query FetchBonusPromotions($periodStart: String, $periodEnd: String) {
+      bonusPromotions(
+        filterSet: WEB_BONUS_PAGE
+        input: {
+          periodStart: $periodStart
+          periodEnd: $periodEnd
+          filterUnavailableProducts: false
+          forcePromotionVisibility: true
+        }
+      ) {
+        id
+        title
+        promotionType
+        price { now { amount } }
+        product { title category }
+      }
+    }
+    """
+    headers = {
+        "accept": "*/*",
+        "accept-language": "nl-NL,nl;q=0.9,en-US;q=0.8,en;q=0.7",
+        "client-name": "ah-bonus",
+        "client-version": "3.544.16",
+        "content-type": "application/json",
+        "origin": "https://www.ah.nl",
+        "referer": "https://www.ah.nl/bonus",
+        "user-agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/120.0.0.0 Safari/537.36"
+        ),
+    }
+    response = session.post(
+        "https://www.ah.nl/gql",
+        headers=headers,
+        json={
+            "operationName": "FetchBonusPromotions",
+            "variables": {"periodStart": start_date, "periodEnd": end_date},
+            "query": query,
+        },
+        timeout=45,
+    )
+    response.raise_for_status()
+    payload = response.json()
+    if payload.get("errors"):
+        raise RuntimeError("AH GraphQL returned errors: " + json.dumps(payload["errors"])[:800])
+
+    promotions = (payload.get("data") or {}).get("bonusPromotions")
+    if not isinstance(promotions, list):
+        raise RuntimeError("AH GraphQL response did not contain bonusPromotions.")
+
+    offers: list[dict[str, Any]] = []
+    for promotion in promotions:
+        if not isinstance(promotion, dict):
+            continue
+        products = promotion.get("product")
+        if isinstance(products, dict):
+            products = [products]
+        if not isinstance(products, list) or not products:
+            products = [{"title": promotion.get("title"), "category": ""}]
+        for product in products:
+            if not isinstance(product, dict):
+                continue
+            product_title = first_text(product.get("title"), promotion.get("title"))
+            if not product_title:
+                continue
+            price = promotion.get("price") or {}
+            now = ((price.get("now") or {}).get("amount")
+                   if isinstance(price, dict) and isinstance(price.get("now"), dict)
+                   else None)
+            offer_parts = []
+            promotion_type = first_text(promotion.get("promotionType"))
+            if promotion_type:
+                offer_parts.append(promotion_type.replace("_", " ").lower())
+            if now is not None:
+                offer_parts.append("€" + str(now))
+            offers.append({
+                "title": product_title,
+                "subtitle": first_text(product.get("category")),
+                "offerText": " · ".join(offer_parts),
+                "section": "Bonus",
+                "productUrl": "",
+                "imageUrl": "",
+                "startDate": start_date,
+                "endDate": end_date,
+                "promotionId": str(promotion.get("id") or ""),
+            })
+    if not offers:
+        raise RuntimeError("AH GraphQL returned no national Bonus products.")
+    return offers
+
+
 def offers_from_initial_state(html_text: str, start_date: str = "", end_date: str = "") -> list[dict[str, Any]]:
     """Fallback for the public AH Bonus page's server-rendered offer state."""
     for script_match in re.finditer(r"<script\b[^>]*>(.*?)</script\s*>", html_text, flags=re.IGNORECASE | re.DOTALL):
@@ -309,90 +409,95 @@ def get_active_period(periods: list[dict[str, Any]], today: date) -> dict[str, A
 
 
 def main() -> None:
-    session = requests.Session()
-    session.headers.update(BASE_HEADERS)
-
-    auth_response = session.post(
-        AUTH_URL, json={"clientId": "appie"}, timeout=30
-    )
-    auth_response.raise_for_status()
-    token = auth_response.json().get("access_token")
-    if not token:
-        raise RuntimeError("AH did not return an anonymous access token.")
-
-    auth_headers = {
-        **BASE_HEADERS,
-        "authorization": f"Bearer {token}",
-    }
+    session = requests.Session(impersonate="chrome120")
 
     today = datetime.now(ZoneInfo("Europe/Amsterdam")).date()
-    folder_url = fetch_folder_url(session, today.isoformat())
-    start_date = ""
-    end_date = ""
+    start_day = today.fromordinal(today.toordinal() - today.weekday())
+    end_day = start_day.fromordinal(start_day.toordinal() + 6)
+    start_date = start_day.isoformat()
+    end_date = end_day.isoformat()
+    folder_url = fetch_folder_url(session, start_date)
+
     all_offers: list[dict[str, Any]] = []
+    source_used = ""
 
+    # AH's anonymous web GraphQL endpoint is the first choice. It provides the
+    # nationwide folder offers without requiring an account or mobile token.
     try:
-        metadata = api_json(
-            session,
-            API_ROOT + "bonuspage/v1/metadata",
-            headers=auth_headers,
-        )
-        periods = metadata.get("periods", [])
-        if not isinstance(periods, list) or not periods:
-            raise RuntimeError("AH returned no Bonus periods.")
+        all_offers = fetch_graphql_offers(session, start_date, end_date)
+        source_used = "AH public Bonus GraphQL"
+    except Exception as graphql_error:
+        print(f"AH GraphQL unavailable ({graphql_error}); trying mobile-services.")
 
-        period = get_active_period(periods, today)
-        start_date = str(period["bonusStartDate"])
-        end_date = str(period["bonusEndDate"])
-        lookup_date = today.isoformat()
-        if not (date.fromisoformat(start_date) <= today <= date.fromisoformat(end_date)):
-            lookup_date = start_date
-
-        folder_url = fetch_folder_url(session, start_date)
-        section_metadata = period.get("urlMetadataList", [])
-        if not isinstance(section_metadata, list) or not section_metadata:
-            raise RuntimeError("AH returned no sections for the current Bonus period.")
-
-        for section in section_metadata:
-            if not isinstance(section, dict) or not section.get("url"):
-                continue
-
-            section_url = str(section["url"])
-            if section_url.startswith("http"):
-                full_url = section_url
-            else:
-                full_url = urljoin(API_ROOT, section_url.lstrip("/"))
-
-            section_payload = api_json(session, full_url, headers=auth_headers)
-            entries = section_payload.get("bonusGroupOrProducts", [])
-            if not isinstance(entries, list):
-                continue
-
-            section_name = first_text(
-                section.get("title"),
-                section.get("description"),
-                section.get("name"),
-                section_payload.get("sectionDescription"),
-                "Bonus",
+    # Keep the documented anonymous mobile endpoint as a secondary source.
+    if not all_offers:
+        try:
+            auth_response = session.post(
+                AUTH_URL,
+                headers=BASE_HEADERS,
+                json={"clientId": "appie"},
+                timeout=30,
             )
-            all_offers.extend(
-                unpack_products(
-                    session,
-                    entries,
-                    section_name,
-                    start_date,
-                    end_date,
-                    lookup_date,
-                    auth_headers,
+            auth_response.raise_for_status()
+            token = auth_response.json().get("access_token")
+            if not token:
+                raise RuntimeError("AH did not return an anonymous access token.")
+
+            auth_headers = {
+                **BASE_HEADERS,
+                "authorization": f"Bearer {token}",
+            }
+            metadata = api_json(
+                session,
+                API_ROOT + "bonuspage/v1/metadata",
+                headers=auth_headers,
+            )
+            periods = metadata.get("periods", [])
+            if not isinstance(periods, list) or not periods:
+                raise RuntimeError("AH returned no Bonus periods.")
+
+            period = get_active_period(periods, today)
+            start_date = str(period["bonusStartDate"])
+            end_date = str(period["bonusEndDate"])
+            lookup_date = today.isoformat()
+            if not (date.fromisoformat(start_date) <= today <= date.fromisoformat(end_date)):
+                lookup_date = start_date
+            folder_url = fetch_folder_url(session, start_date)
+
+            for section in period.get("urlMetadataList", []):
+                if not isinstance(section, dict) or not section.get("url"):
+                    continue
+                section_url = str(section["url"])
+                full_url = section_url if section_url.startswith("http") else urljoin(API_ROOT, section_url.lstrip("/"))
+                section_payload = api_json(session, full_url, headers=auth_headers)
+                entries = section_payload.get("bonusGroupOrProducts", [])
+                if not isinstance(entries, list):
+                    continue
+                section_name = first_text(
+                    section.get("title"),
+                    section.get("description"),
+                    section.get("name"),
+                    section_payload.get("sectionDescription"),
+                    "Bonus",
                 )
-            )
-            time.sleep(0.15)
+                all_offers.extend(
+                    unpack_products(
+                        session, entries, section_name, start_date, end_date,
+                        lookup_date, auth_headers
+                    )
+                )
+                time.sleep(0.15)
+            source_used = "AH anonymous mobile-services"
+        except Exception as mobile_error:
+            print(f"AH mobile-services unavailable ({mobile_error}); trying the public Bonus page.")
+            all_offers = []
 
-    except (requests.RequestException, RuntimeError, ValueError, KeyError) as api_error:
-        print(f"AH mobile-services endpoint unavailable ({api_error}); trying the public Bonus page.")
+    # Last fallback: extract the initial state embedded in the public Bonus page.
+    if not all_offers:
         page_response = session.get("https://www.ah.nl/bonus", timeout=45)
         page_response.raise_for_status()
         all_offers = offers_from_initial_state(page_response.text, start_date, end_date)
+        source_used = "AH public Bonus page"
 
     # Deduplicate overlapping products returned by multiple AH sections.
     unique: dict[tuple[str, str], dict[str, Any]] = {}
@@ -403,8 +508,8 @@ def main() -> None:
     offers = sorted(unique.values(), key=lambda item: item["title"].casefold())
     if not offers:
         raise RuntimeError(
-            "Neither the public AH mobile-services endpoint nor the public Bonus page "
-            "returned readable offer products. Previous data was not replaced."
+            "No readable AH national Bonus products were found from GraphQL, "
+            "mobile-services, or the public Bonus page. Previous data was not replaced."
         )
 
     output = {
@@ -415,6 +520,7 @@ def main() -> None:
         "startDate": start_date,
         "endDate": end_date,
         "generatedAt": datetime.now(ZoneInfo("Europe/Amsterdam")).isoformat(timespec="minutes"),
+        "source": source_used,
         "offerCount": len(offers),
         "offers": offers,
         "note": "Public national Bonus offers. Personal Bonus Box offers are not included.",
@@ -423,6 +529,7 @@ def main() -> None:
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Saved {len(offers)} AH offers for {start_date} to {end_date}.")
+    print(f"Source: {source_used}")
     print(f"Folder: {folder_url}")
 
 

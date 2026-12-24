@@ -37,6 +37,30 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 .dialog-actions button{border:1px solid var(--line);background:transparent;padding:10px 14px;cursor:pointer;color:var(--ink)}
 .dialog-actions .save{background:var(--ink);color:white;border-color:var(--ink)}.dialog-actions .delete{color:#9b5148;margin-right:auto;border:0;padding-left:0}
 .fileinput{display:none}
+.grocery{margin:58px 0 0;padding-top:30px;border-top:1px solid var(--line)}
+.grocery-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:22px}
+.grocery-title{font:400 clamp(32px,3.2vw,48px)/1 Georgia,serif;letter-spacing:-.035em;margin:0}
+.grocery-add{display:flex;gap:10px;max-width:700px;margin-bottom:18px}
+.grocery-add input{flex:1;min-width:0;border:1px solid var(--line);background:#fffefa;padding:13px 14px;font:14px Arial,sans-serif;color:var(--ink);outline:none;border-radius:2px}
+.grocery-add input:focus{border-color:#9c9a91}
+.grocery-add button{border:1px solid var(--ink);background:var(--ink);color:#fff;padding:0 19px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.grocery-items{list-style:none;padding:0;margin:0;max-width:900px}
+.grocery-item{display:flex;align-items:center;gap:13px;min-height:48px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.grocery-item input{width:18px;height:18px;accent-color:var(--accent);flex:0 0 auto;cursor:pointer}
+.grocery-item label{flex:1;overflow-wrap:anywhere;cursor:pointer;line-height:1.45}
+.grocery-item.done label{color:#99968e;text-decoration:line-through;text-decoration-thickness:1px}
+.grocery-remove{border:0;background:none;color:#aaa69e;font-size:19px;padding:4px 8px;cursor:pointer;line-height:1}
+.grocery-remove:hover{color:#9b5148}
+.grocery-empty{color:#aaa69e;font:italic 16px Georgia,serif;padding:8px 0}
+@media(max-width:760px){
+ .grocery{margin-top:38px;padding-top:24px}
+ .grocery-head{align-items:center;margin-bottom:17px}
+ .grocery-title{font-size:34px}
+ .grocery-add{gap:7px}
+ .grocery-add input{padding:12px 10px;font-size:13px}
+ .grocery-add button{padding:0 13px;font-size:10px}
+ .grocery-item{min-height:46px;font-size:14px}
+}
 @media(max-width:760px){
  body{padding:19px 15px 30px}.top{display:block;margin-bottom:27px}.heading{font-size:43px}
  .nav{justify-content:space-between;margin-top:20px;padding:0;gap:10px}.nav button{font-size:11px}
@@ -58,6 +82,18 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 </header>
 <section class="grid" id="desktop" aria-label="Weekly planner"><div class="corner"></div><div id="heads" style="display:contents"></div><div id="rows" style="display:contents"></div></section>
 <section class="mobile-days" id="mobile" aria-label="Weekly planner"></section>
+<section class="grocery" aria-label="Grocery list">
+ <div class="grocery-head">
+  <div><div class="eyebrow">SHOPPING</div><h2 class="grocery-title">Grocery list</h2></div>
+  <button class="tool" id="clearCompleted" type="button">CLEAR COMPLETED</button>
+ </div>
+ <form class="grocery-add" id="groceryForm">
+  <input id="groceryInput" type="text" placeholder="Add an item…" autocomplete="off" maxlength="180" aria-label="New grocery item">
+  <button type="submit">Add item</button>
+ </form>
+ <ul class="grocery-items" id="groceryItems" aria-live="polite"></ul>
+ <div class="grocery-empty" id="groceryEmpty">Your shopping list is empty.</div>
+</section>
 <footer class="bottom">
  <div><div class="status" id="status" aria-live="polite">Your entries are saved on this device.</div><div class="hint">PRIVATE · STORED LOCALLY IN THIS BROWSER</div></div>
  <div class="tools"><button class="tool" id="export">EXPORT BACKUP</button><button class="tool" id="import">IMPORT BACKUP</button><input class="fileinput" type="file" id="file" accept="application/json"></div>
@@ -71,8 +107,10 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 <script>
 (function(){
 'use strict';
-const categories=['Breakfast','Lunch','Dinner','Snacks','Training','Calories'],storeKey='weeknote.entries.v1';
+const categories=['Breakfast','Lunch','Dinner','Snacks','Training','Calories'],storeKey='weeknote.entries.v1',groceryStoreKey='weeknote.groceries.v1';
 let entries={};try{entries=JSON.parse(localStorage.getItem(storeKey)||'{}')||{};}catch(e){entries={};}
+let groceries=[];try{const saved=JSON.parse(localStorage.getItem(groceryStoreKey)||'[]');if(Array.isArray(saved))groceries=saved.filter(x=>x&&typeof x.text==='string').map(x=>({id:String(x.id||makeId()),text:x.text,checked:!!x.checked}));}catch(e){groceries=[];}
+function makeId(){return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():'g'+Date.now().toString(36)+Math.random().toString(36).slice(2);}
 let weekStart=monday(new Date()),editing=null;
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -81,6 +119,19 @@ function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
 function fmt(d,o){return new Intl.DateTimeFormat('en-GB',o).format(d);}
 function isoWeek(d){const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));x.setUTCDate(x.getUTCDate()+4-(x.getUTCDay()||7));const y=new Date(Date.UTC(x.getUTCFullYear(),0,1));return Math.ceil((((x-y)/86400000)+1)/7);}
 function saveData(){try{localStorage.setItem(storeKey,JSON.stringify(entries));$('status').textContent='Saved on this device · '+fmt(new Date(),{hour:'2-digit',minute:'2-digit'});}catch(e){$('status').textContent='Could not save. Browser storage may be full.';}}
+function saveGroceries(){try{localStorage.setItem(groceryStoreKey,JSON.stringify(groceries));$('status').textContent='Grocery list saved · '+fmt(new Date(),{hour:'2-digit',minute:'2-digit'});}catch(e){$('status').textContent='Could not save the grocery list. Browser storage may be full.';}}
+function renderGroceries(){
+ const list=$('groceryItems'),empty=$('groceryEmpty'),clear=$('clearCompleted');list.replaceChildren();
+ groceries.forEach(item=>{
+  const li=document.createElement('li');li.className='grocery-item'+(item.checked?' done':'');
+  const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=item.checked;checkbox.id='grocery-'+item.id;checkbox.dataset.groceryId=item.id;checkbox.setAttribute('aria-label','Mark '+item.text+' as '+(item.checked?'not completed':'completed'));
+  const label=document.createElement('label');label.htmlFor=checkbox.id;label.textContent=item.text;
+  const remove=document.createElement('button');remove.type='button';remove.className='grocery-remove';remove.textContent='×';remove.dataset.removeGrocery=item.id;remove.setAttribute('aria-label','Remove '+item.text);
+  li.append(checkbox,label,remove);list.append(li);
+ });
+ empty.hidden=groceries.length>0;clear.hidden=!groceries.some(item=>item.checked);
+}
+function addGrocery(text){const value=text.trim();if(!value)return;groceries.push({id:makeId(),text:value,checked:false});saveGroceries();renderGroceries();}
 function makeCell(date,cat,todayKey){
  const el=document.createElement('div');el.className='cell'+(cat==='Training'?' training':'')+(cat==='Calories'?' calories':'')+(key(date)===todayKey?' today':'');
  el.dataset.date=key(date);el.dataset.cat=cat;el.setAttribute('role','button');el.tabIndex=0;
@@ -124,18 +175,31 @@ $('entryText').addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==
 document.addEventListener('click',e=>{const cell=e.target.closest('.cell[data-date]');if(cell)openEditor(cell.dataset.date,cell.dataset.cat);});
 document.addEventListener('keydown',e=>{const cell=e.target.closest&&e.target.closest('.cell[data-date]');if(cell&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openEditor(cell.dataset.date,cell.dataset.cat);}});
 $('export').addEventListener('click',()=>{
- const blob=new Blob([JSON.stringify({app:'Weeknote',version:1,exported:new Date().toISOString(),entries},null,2)],{type:'application/json'});
+ const blob=new Blob([JSON.stringify({app:'Weeknote',version:2,exported:new Date().toISOString(),entries,groceries},null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='weeknote-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 $('import').addEventListener('click',()=>$('file').click());
 $('file').addEventListener('change',async e=>{
  const f=e.target.files[0];if(!f)return;
  try{const data=JSON.parse(await f.text()),incoming=data.entries||data;if(!incoming||typeof incoming!=='object'||Array.isArray(incoming))throw new Error('Invalid backup');
-  if(!confirm('Import this backup? It will replace the entries currently saved in this browser.'))return;
-  entries=incoming;saveData();render();$('status').textContent='Backup imported successfully.';
+  if(!confirm('Import this backup? It will replace the meal, training and grocery entries currently saved in this browser.'))return;
+  entries=incoming;saveData();
+  if(Array.isArray(data.groceries)){groceries=data.groceries.filter(x=>x&&typeof x.text==='string').map(x=>({id:String(x.id||makeId()),text:x.text,checked:!!x.checked}));saveGroceries();renderGroceries();}
+  render();$('status').textContent='Backup imported successfully.';
  }catch(err){alert('That file does not look like a valid Weeknote backup.');}finally{e.target.value='';}
 });
-render();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+$('groceryForm').addEventListener('submit',e=>{e.preventDefault();addGrocery($('groceryInput').value);$('groceryInput').value='';$('groceryInput').focus();});
+$('groceryItems').addEventListener('change',e=>{
+ const box=e.target.closest('input[data-grocery-id]');if(!box)return;
+ const item=groceries.find(x=>x.id===box.dataset.groceryId);if(!item)return;
+ item.checked=box.checked;saveGroceries();renderGroceries();
+});
+$('groceryItems').addEventListener('click',e=>{
+ const button=e.target.closest('button[data-remove-grocery]');if(!button)return;
+ groceries=groceries.filter(x=>x.id!==button.dataset.removeGrocery);saveGroceries();renderGroceries();
+});
+$('clearCompleted').addEventListener('click',()=>{groceries=groceries.filter(x=>!x.checked);saveGroceries();renderGroceries();});
+render();renderGroceries();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script>
 </body></html>

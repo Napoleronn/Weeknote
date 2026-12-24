@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install the small HTTP dependency
-        run: python -m pip install requests
+        run: python -m pip install curl-cffi
       - name: Discover the current AH folder and extract offers
         run: python scripts/fetch_ah_offers.py
       - name: Publish updated offers to GitHub Pages

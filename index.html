@@ -67,7 +67,34 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 .macro-compose{border:0;background:none;color:var(--accent);font-size:10px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;padding:5px 7px;white-space:nowrap}
 .macro-compose:hover{text-decoration:underline}
 .macro-compose.is-recipe{color:var(--muted)}
-.macro-empty{color:#aaa69e;font:italic 15px Georgia,serif;padding:12px 5px}
+.macro-groups{display:grid;gap:10px}
+.macro-group{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.macro-group summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;padding:13px 4px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);user-select:none}
+.macro-group summary::-webkit-details-marker{display:none}
+.macro-group summary::before{content:'▸';font-size:14px;color:var(--muted);transition:transform .15s;width:12px}
+.macro-group[open] summary::before{transform:rotate(90deg)}
+.macro-group summary span:first-of-type{margin-right:auto}
+.macro-count{font-size:10px;letter-spacing:.06em;color:var(--muted)}
+.macro-table-wrap{width:100%;overflow-x:auto;padding-bottom:4px}
+.macro-table{width:100%;min-width:490px;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.macro-table th{text-align:left;color:var(--muted);font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:400;padding:9px 5px;border-bottom:1px solid var(--line)}
+.macro-table td{padding:5px;border-bottom:1px solid var(--line);vertical-align:middle}
+.macro-table tr:last-child td{border-bottom:0}
+.macro-table input{width:100%;min-width:0;border:1px solid transparent;border-radius:2px;background:transparent;color:var(--ink);font:13px Arial,sans-serif;padding:8px 5px;outline:none}
+.macro-table input:focus{background:#fffefa;border-color:var(--line)}
+.macro-table td:not(:first-child) input{text-align:right}
+.macro-meal-row td{background:#fbfaf7}
+.macro-toggle{width:24px;height:28px;border:0;background:none;color:var(--muted);font-size:15px;cursor:pointer;padding:0;margin-right:2px}
+.macro-toggle:hover{color:var(--ink)}
+.macro-meal-name{min-width:105px}
+.macro-component-row td{background:#f4f3ef;color:#77756e;font-size:12px}
+.macro-component-row td:first-child{padding-left:25px}
+.macro-component-label{display:inline-flex;align-items:center;gap:8px;padding-left:7px}
+.macro-component-branch{color:#b1aea5;font-size:14px}
+.macro-component-qty{color:var(--muted);font-size:11px;white-space:nowrap}
+.macro-list-empty{color:#aaa69e;font:italic 14px Georgia,serif;padding:12px 5px}
+.macro-add-hint{font-size:10px;color:var(--muted);margin-top:8px}
+
 .recipe-dialog{width:min(590px,calc(100% - 28px))}
 .recipe-box{padding:24px}
 .recipe-title{font:32px Georgia,serif;margin:0 0 8px}
@@ -150,22 +177,37 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
   <div><div class="eyebrow">REFERENCE</div><h2 class="macro-title">Common macros</h2></div>
  </div>
  <p class="macro-note">Save foods or meals with their usual portion values. Write an item's exact name in a meal cell and its calories are counted automatically; each mention counts as one portion.</p>
- <div class="macro-table-wrap">
-  <table class="macro-table">
-   <thead><tr><th>Item</th><th>kcal</th><th>Protein (g)</th><th>Carbs (g)</th><th>Fat (g)</th><th></th></tr></thead>
-   <tbody id="macroRows"></tbody>
-  </table>
-  <div class="macro-empty" id="macroEmpty">No common items yet. Add one below.</div>
+ <div class="macro-groups" id="macroGroups">
+  <details class="macro-group" id="ingredientGroup">
+   <summary><span>Ingredients</span><span class="macro-count" id="ingredientCount">0</span></summary>
+   <div class="macro-table-wrap">
+    <table class="macro-table">
+     <thead><tr><th>Ingredient</th><th>kcal</th><th>Protein (g)</th><th>Carbs (g)</th><th>Fat (g)</th><th></th></tr></thead>
+     <tbody id="ingredientRows"></tbody>
+    </table>
+    <div class="macro-list-empty" id="ingredientEmpty">No ingredients saved yet.</div>
+   </div>
+  </details>
+  <details class="macro-group" id="mealGroup">
+   <summary><span>Meals</span><span class="macro-count" id="mealCount">0</span></summary>
+   <div class="macro-table-wrap">
+    <table class="macro-table">
+     <thead><tr><th>Meal / ingredients</th><th>kcal</th><th>Protein (g)</th><th>Carbs (g)</th><th>Fat (g)</th><th></th></tr></thead>
+     <tbody id="mealRows"></tbody>
+    </table>
+    <div class="macro-list-empty" id="mealEmpty">No meals saved yet. Build a meal from an ingredient.</div>
+   </div>
+  </details>
  </div>
  <form class="macro-add" id="macroForm">
-  <input id="macroName" type="text" maxlength="80" placeholder="Food / serving" aria-label="Food or serving name" required>
+  <input id="macroName" type="text" maxlength="80" placeholder="Ingredient name" aria-label="Ingredient name" required>
   <input id="macroKcal" type="number" min="0" step="any" placeholder="kcal" aria-label="Calories in kilocalories">
   <input id="macroProtein" type="number" min="0" step="any" placeholder="Protein" aria-label="Protein in grams">
   <input id="macroCarbs" type="number" min="0" step="any" placeholder="Carbs" aria-label="Carbohydrates in grams">
   <input id="macroFat" type="number" min="0" step="any" placeholder="Fat" aria-label="Fat in grams">
-  <button type="submit">Add</button>
+  <button type="submit">Add ingredient</button>
  </form>
- <div class="macro-add-hint">All macro values are in grams, except calories (kcal). Tap a value in the table to edit it.</div>
+ <div class="macro-add-hint">Add individual ingredients here. To create a meal, add its name and choose “Build meal” in the Ingredients list.</div>
 </section>
 </section>
 <footer class="bottom">
@@ -271,8 +313,9 @@ function macroDependsOn(id,targetId,seen=[]){
  return item.components.some(component=>macroDependsOn(component.macroId,targetId,seen.concat(id)));
 }
 function refreshMacroValues(){
- document.querySelectorAll('#macroRows input[data-macro-id][data-macro-field]').forEach(input=>{
-  const item=macros.find(x=>x.id===input.dataset.macroId);if(item&&Array.isArray(item.components))input.value=formatMacroValue(macroTotals(item.id)[input.dataset.macroField]);
+ document.querySelectorAll('#ingredientRows input[data-macro-id][data-macro-field],#mealRows input[data-macro-id][data-macro-field]').forEach(input=>{
+  const item=macros.find(x=>x.id===input.dataset.macroId);
+  if(item&&Array.isArray(item.components)&&input.dataset.macroField!=='name')input.value=formatMacroValue(macroTotals(item.id)[input.dataset.macroField]);
  });
 }
 function escapeMacroName(value){
@@ -307,25 +350,61 @@ function foodCount(date){
  const legacy=cats.reduce((sum,cat)=>sum+cellFoods(date,cat).length,0);
  return typed+legacy;
 }
-function renderMacros(){
- const body=$('macroRows'),empty=$('macroEmpty');body.replaceChildren();
- macros.forEach(item=>{
-  const tr=document.createElement('tr');
-  [['name','text','Food name'],['kcal','number','Calories'],['protein','number','Protein'],['carbs','number','Carbohydrates'],['fat','number','Fat']].forEach(([field,type,label])=>{
-   const td=document.createElement('td'),input=document.createElement('input');input.type=type;input.dataset.macroId=item.id;input.dataset.macroField=field;input.setAttribute('aria-label',item.name+' — '+label);
-   const isRecipe=Array.isArray(item.components);
-   input.value=field==='name'?item.name:(isRecipe?formatMacroValue(macroTotals(item.id)[field]):item[field]);
-   if(type==='number'){input.min='0';input.step='any';input.inputMode='decimal';if(isRecipe){input.readOnly=true;input.title='Calculated from ingredients';}}
-   td.append(input);tr.append(td);
+const expandedMeals=new Set();
+function makeMacroInput(item,field,label,isRecipe){
+ const input=document.createElement('input'),type=field==='name'?'text':'number';
+ input.type=type;input.value=field==='name'?item.name:(isRecipe?formatMacroValue(macroTotals(item.id)[field]):item[field]);
+ input.dataset.macroId=item.id;input.dataset.macroField=field;input.setAttribute('aria-label',item.name+' — '+label);
+ if(type==='number'){input.min='0';input.step='any';input.inputMode='decimal';if(isRecipe){input.readOnly=true;input.title='Calculated from ingredients';}}
+ return input;
+}
+function makeMacroValueCell(value){
+ const td=document.createElement('td');td.textContent=formatMacroValue(value);return td;
+}
+function renderIngredientRows(){
+ const body=$('ingredientRows'),items=macros.filter(item=>!Array.isArray(item.components));
+ body.replaceChildren();$('ingredientCount').textContent=String(items.length);$('ingredientEmpty').hidden=items.length>0;
+ items.forEach(item=>{
+  const row=document.createElement('tr');
+  [['name','Food name'],['kcal','Calories'],['protein','Protein'],['carbs','Carbohydrates'],['fat','Fat']].forEach(([field,label])=>{
+   const td=document.createElement('td');td.append(makeMacroInput(item,field,label,false));row.append(td);
   });
   const action=document.createElement('td'),compose=document.createElement('button'),remove=document.createElement('button');
-  compose.type='button';compose.className='macro-compose'+(Array.isArray(item.components)?' is-recipe':'');compose.textContent=Array.isArray(item.components)?'EDIT INGREDIENTS':'BUILD MEAL';compose.dataset.composeMacro=item.id;
-  compose.setAttribute('aria-label',(Array.isArray(item.components)?'Edit ingredients for ':'Build meal from ingredients: ')+item.name);
+  compose.type='button';compose.className='macro-compose';compose.textContent='BUILD MEAL';compose.dataset.composeMacro=item.id;
   remove.type='button';remove.className='macro-delete';remove.textContent='×';remove.dataset.removeMacro=item.id;remove.setAttribute('aria-label','Remove '+item.name);
-  action.append(compose,remove);tr.append(action);body.append(tr);
+  action.append(compose,remove);row.append(action);body.append(row);
  });
- empty.hidden=macros.length>0;
 }
+function renderMealRows(){
+ const body=$('mealRows'),items=macros.filter(item=>Array.isArray(item.components));
+ body.replaceChildren();$('mealCount').textContent=String(items.length);$('mealEmpty').hidden=items.length>0;
+ items.forEach(item=>{
+  const row=document.createElement('tr');row.className='macro-meal-row';
+  const nameCell=document.createElement('td'),toggle=document.createElement('button');
+  toggle.type='button';toggle.className='macro-toggle';toggle.textContent=expandedMeals.has(item.id)?'▾':'▸';toggle.dataset.toggleMeal=item.id;
+  toggle.setAttribute('aria-expanded',expandedMeals.has(item.id)?'true':'false');toggle.setAttribute('aria-label',(expandedMeals.has(item.id)?'Collapse ':'Expand ')+item.name+' ingredients');
+  nameCell.append(toggle,makeMacroInput(item,'name','Meal name',true));row.append(nameCell);
+  ['kcal','protein','carbs','fat'].forEach(field=>row.append(makeMacroValueCell(macroTotals(item.id)[field])));
+  const action=document.createElement('td'),edit=document.createElement('button'),remove=document.createElement('button');
+  edit.type='button';edit.className='macro-compose is-recipe';edit.textContent='EDIT';edit.dataset.composeMacro=item.id;
+  remove.type='button';remove.className='macro-delete';remove.textContent='×';remove.dataset.removeMacro=item.id;remove.setAttribute('aria-label','Remove '+item.name);
+  action.append(edit,remove);row.append(action);body.append(row);
+  if(expandedMeals.has(item.id)){
+   item.components.forEach(component=>{
+    const ingredient=macros.find(x=>x.id===component.macroId);if(!ingredient)return;
+    const child=document.createElement('tr');child.className='macro-component-row';
+    const labelCell=document.createElement('td'),label=document.createElement('span'),branch=document.createElement('span'),name=document.createElement('span'),quantity=document.createElement('small');
+    label.className='macro-component-label';branch.className='macro-component-branch';branch.textContent='↳';
+    name.textContent=ingredient.name;quantity.className='macro-component-qty';quantity.textContent='× '+formatMacroValue(component.quantity);
+    label.append(branch,name,quantity);labelCell.append(label);child.append(labelCell);
+    const totals=macroTotals(ingredient.id);
+    ['kcal','protein','carbs','fat'].forEach(field=>child.append(makeMacroValueCell(totals[field]*component.quantity)));
+    child.append(document.createElement('td'));body.append(child);
+   });
+  }
+ });
+}
+function renderMacros(){renderIngredientRows();renderMealRows();}
 function parseCalorieAmounts(value){
  const raw=String(value||'').trim();if(!raw)return null;
  const parts=raw.split(/\s*(?:\+|\n)\s*/).filter(Boolean);
@@ -452,19 +531,25 @@ $('macroForm').addEventListener('submit',e=>{
  macros.push({id:makeId(),name,kcal:$('macroKcal').value,protein:$('macroProtein').value,carbs:$('macroCarbs').value,fat:$('macroFat').value});
  saveMacros();renderMacros();refreshCalorieCells();$('macroForm').reset();$('macroName').focus();
 });
-$('macroRows').addEventListener('input',e=>{
+$('macroGroups').addEventListener('input',e=>{
  const input=e.target.closest('input[data-macro-id][data-macro-field]');if(!input)return;
  const item=macros.find(x=>x.id===input.dataset.macroId);if(!item)return;
  if(input.dataset.macroField!=='name'&&Array.isArray(item.components))return;
  item[input.dataset.macroField]=input.value;saveMacros();refreshMacroValues();refreshCalorieCells();
 });
-$('macroRows').addEventListener('click',e=>{
+$('macroGroups').addEventListener('change',e=>{
+ const input=e.target.closest('input[data-macro-id][data-macro-field="name"]');if(!input)return;
+ renderMacros();
+});
+$('macroGroups').addEventListener('click',e=>{
+ const toggle=e.target.closest('button[data-toggle-meal]');
+ if(toggle){const id=toggle.dataset.toggleMeal;if(expandedMeals.has(id))expandedMeals.delete(id);else expandedMeals.add(id);renderMealRows();return;}
  const compose=e.target.closest('button[data-compose-macro]');
  if(compose){openRecipeEditor(compose.dataset.composeMacro);return;}
  const button=e.target.closest('button[data-remove-macro]');if(!button)return;
  const usedBy=macros.filter(item=>Array.isArray(item.components)&&item.components.some(component=>component.macroId===button.dataset.removeMacro));
  if(usedBy.length){alert('This item is used in: '+usedBy.map(item=>item.name).join(', ')+'. Remove it from those ingredient lists first.');return;}
- macros=macros.filter(x=>x.id!==button.dataset.removeMacro);saveMacros();renderMacros();refreshCalorieCells();
+ macros=macros.filter(x=>x.id!==button.dataset.removeMacro);expandedMeals.delete(button.dataset.removeMacro);saveMacros();renderMacros();refreshCalorieCells();
 });
 function renderRecipeEditor(){
  const select=$('recipeIngredient'),list=$('recipeList');select.replaceChildren();

@@ -297,16 +297,22 @@ def fetch_graphql_offers(
                    if isinstance(price, dict) and isinstance(price.get("now"), dict)
                    else None)
             offer_parts = []
-            promotion_type = first_text(promotion.get("promotionType"))
-            if promotion_type:
-                offer_parts.append(promotion_type.replace("_", " ").lower())
+            promotion_type = first_text(promotion.get("promotionType")).lower()
+            # The WEB_BONUS_PAGE feed also includes Gall, Etos, and delivery
+            # incentives. Weeknote is comparing supermarket grocery offers.
+            if promotion_type not in {"national", "ahonline"}:
+                continue
+            if promotion_type == "national":
+                offer_parts.append("AH Bonus")
+            elif promotion_type == "ahonline":
+                offer_parts.append("AH online")
             if now is not None:
                 offer_parts.append("€" + str(now))
             offers.append({
                 "title": product_title,
                 "subtitle": first_text(product.get("category")),
                 "offerText": " · ".join(offer_parts),
-                "section": "Bonus",
+                "section": "AH online" if promotion_type == "ahonline" else "AH Bonus",
                 "productUrl": "",
                 "imageUrl": "",
                 "startDate": start_date,
@@ -523,7 +529,7 @@ def main() -> None:
         "source": source_used,
         "offerCount": len(offers),
         "offers": offers,
-        "note": "Public national Bonus offers. Personal Bonus Box offers are not included.",
+        "note": "Public national AH Bonus and AH online offers only. Gall, Etos, delivery incentives, and personal Bonus Box offers are excluded.",
     }
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)

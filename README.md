@@ -8,6 +8,8 @@ A simple weekly meal and training planner.
 - Plain-text entries with a simple edit dialog
 - Automatic saving in the current browser
 - Grocery list with free-text items, checkboxes, strike-through and remove controls
+- Editable common-food macro reference table (kcal, protein, carbs and fat)
+- Daily calorie cells that total multiple amounts entered with + or on separate lines
 - JSON backup export and import, including grocery items
 - Responsive layout for desktop and mobile
 - Installable progressive web app with offline caching

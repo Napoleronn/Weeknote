@@ -128,6 +128,34 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 .calorie-total small{font-size:9px;color:var(--muted);font-weight:400}
 .edit-help{font-size:12px;color:var(--muted);line-height:1.45;margin:0 0 12px}
 [hidden]{display:none!important}
+.weekly-offers{margin:58px 0 0;padding-top:30px;border-top:1px solid var(--line)}
+.offers-head{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin-bottom:14px}
+.offers-title{font:400 clamp(32px,3.2vw,48px)/1 Georgia,serif;letter-spacing:-.035em;margin:0}
+.offers-link{color:var(--accent);font-size:11px;letter-spacing:.09em;text-decoration:none;white-space:nowrap;padding:8px 0}
+.offers-link:hover{text-decoration:underline}
+.offers-note{margin:0 0 18px;color:var(--muted);font-size:12px;line-height:1.5}
+.offers-summary{font-size:14px;font-weight:600;margin:0 0 12px}
+.offers-status{font-size:12px;color:var(--muted);line-height:1.5;margin:0 0 14px}
+.offer-match-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.offer-match-group{min-width:0;border:1px solid var(--line);padding:14px 15px;background:#fbfaf7}
+.offer-match-heading{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-bottom:9px;border-bottom:1px solid var(--line);margin-bottom:2px}
+.offer-match-heading h3{font:400 21px Georgia,serif;margin:0;overflow-wrap:anywhere}
+.offer-match-count{font-size:10px;color:var(--muted);white-space:nowrap}
+.offer-product{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid #e8e6e0}
+.offer-product:last-child{border-bottom:0;padding-bottom:0}
+.offer-product-main{min-width:0}
+.offer-product-name{display:block;color:var(--ink);font-size:13px;font-weight:600;line-height:1.4;text-decoration:none;overflow-wrap:anywhere}
+a.offer-product-name:hover{text-decoration:underline}
+.offer-product-detail{margin-top:3px;color:var(--muted);font-size:11px;line-height:1.45}
+.offer-match-type{flex:0 0 auto;font-size:9px;letter-spacing:.07em;text-transform:uppercase;color:var(--accent);white-space:nowrap;padding-top:2px}
+.offer-empty{font:italic 15px Georgia,serif;color:#aaa69e;padding:12px 0}
+@media(max-width:760px){
+ .weekly-offers{margin-top:38px;padding-top:24px}
+ .offers-head{align-items:center}
+ .offers-title{font-size:34px}
+ .offer-match-list{grid-template-columns:1fr}
+ .offer-match-group{padding:12px}
+}
 @media(max-width:760px){
  .support-panels{grid-template-columns:1fr;gap:34px;margin-top:38px;padding-top:24px}
  .grocery-head,.macro-head{align-items:center;margin-bottom:17px}
@@ -220,6 +248,16 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
  <div class="macro-add-hint" id="macroAddHint">Choose whether the new entry is an ingredient with manually entered values or a meal whose values will be calculated from its ingredients.</div>
 </section>
 </section>
+<section class="weekly-offers" aria-label="Weekly supermarket offers">
+ <div class="offers-head">
+  <div><div class="eyebrow">SAVINGS</div><h2 class="offers-title">Weekly offers</h2></div>
+  <a class="offers-link" id="ahFolderLink" href="https://www.ah.nl/bonus/folder" target="_blank" rel="noopener">OPEN AH FOLDER ↗</a>
+ </div>
+ <p class="offers-note" id="offersPeriod">Albert Heijn national Bonus offers are checked automatically each day. Personal Bonus Box offers are not included.</p>
+ <div class="offers-status" id="offersStatus" aria-live="polite">Loading the latest Albert Heijn offers…</div>
+ <div class="offers-summary" id="offersSummary"></div>
+ <div class="offer-match-list" id="offerMatches"></div>
+</section>
 <footer class="bottom">
  <div><div class="status" id="status" aria-live="polite">Your entries are saved on this device.</div><div class="hint">PRIVATE · STORED LOCALLY IN THIS BROWSER</div></div>
  <div class="tools"><button class="tool" id="export">EXPORT BACKUP</button><button class="tool" id="import">IMPORT BACKUP</button><input class="fileinput" type="file" id="file" accept="application/json"></div>
@@ -307,8 +345,104 @@ function renderGroceries(){
   li.append(checkbox,label,remove);list.append(li);
  });
  empty.hidden=groceries.length>0;clear.hidden=!groceries.some(item=>item.checked);
+ renderWeeklyOffers();
 }
 function addGrocery(text){const value=text.trim();if(!value)return;groceries.push({id:makeId(),text:value,checked:false});saveGroceries();renderGroceries();}
+
+let ahOfferData=null,ahOfferLoading=true,ahOfferError='';
+function normalizeOfferText(value){
+ return String(value||'').toLocaleLowerCase('nl-NL').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\\s+/g,' ');
+}
+function offerTokens(value){
+ const ignored=new Set(['ah','de','het','een','en','met','van','voor','in','op','per','the','bio','biologisch','verse','vers','gram','kg','ml','cl','liter','l','stuks','stuk','pack','pak','zak','doos','fles']);
+ return normalizeOfferText(value).split(' ').filter(token=>token.length>1&&!ignored.has(token)&&!/^\\d+$/.test(token));
+}
+function matchOfferTitle(groceryText,offerTitle){
+ const query=normalizeOfferText(groceryText),title=normalizeOfferText(offerTitle);
+ if(!query||!title)return null;
+ if(title.includes(query))return 'direct';
+ const queryTokens=offerTokens(groceryText),titleTokens=new Set(offerTokens(offerTitle));
+ const shared=queryTokens.filter(token=>titleTokens.has(token));
+ if(queryTokens.length>=2&&shared.length>=2&&shared.length/queryTokens.length>=0.65)return 'similar';
+ return null;
+}
+function formatOfferDate(value){
+ if(!value)return '';
+ const date=new Date(value+'T12:00:00');
+ return Number.isNaN(date.getTime())?value:date.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+}
+function renderWeeklyOffers(){
+ const status=$('offersStatus'),summary=$('offersSummary'),list=$('offerMatches'),period=$('offersPeriod'),folder=$('ahFolderLink');
+ list.replaceChildren();summary.textContent='';
+ folder.href=ahOfferData&&ahOfferData.folderUrl?ahOfferData.folderUrl:'https://www.ah.nl/bonus/folder';
+ if(ahOfferLoading){status.textContent='Loading the latest Albert Heijn offers…';return;}
+ if(!ahOfferData||ahOfferData.status!=='ok'||!Array.isArray(ahOfferData.offers)){
+  status.textContent=ahOfferError?'Could not load the offer data. The next automatic refresh will try again.':'The first automatic AH offer refresh has not completed yet.';
+  return;
+ }
+ const start=formatOfferDate(ahOfferData.startDate),end=formatOfferDate(ahOfferData.endDate);
+ if(start&&end)period.textContent='Albert Heijn Bonus · '+start+'–'+end+' · Automatically refreshed daily. Personal Bonus Box offers are not included.';
+ if(ahOfferData.generatedAt){
+  const updated=new Date(ahOfferData.generatedAt);
+  if(!Number.isNaN(updated.getTime()))status.textContent='Last successful update: '+updated.toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})+'.';
+  else status.textContent='Latest published offer data is available.';
+ }else status.textContent='Latest published offer data is available.';
+ const activeItems=groceries.filter(item=>!item.checked);
+ if(!activeItems.length){summary.textContent='Your remaining shopping list is empty.';return;}
+ const groups=[];
+ activeItems.forEach(item=>{
+  const matches=[];
+  ahOfferData.offers.forEach(offer=>{
+   const level=matchOfferTitle(item.text,offer.title);
+   if(level)matches.push({offer,level});
+  });
+  matches.sort((a,b)=>(a.level==='direct'?0:1)-(b.level==='direct'?0:1)||String(a.offer.title).localeCompare(String(b.offer.title),'nl'));
+  const unique=[],seen=new Set();
+  matches.forEach(match=>{
+   const key=normalizeOfferText(match.offer.title)+'|'+normalizeOfferText(match.offer.offerText);
+   if(!seen.has(key)){seen.add(key);unique.push(match);}
+  });
+  if(unique.length)groups.push({item,matches:unique});
+ });
+ const offerCount=groups.reduce((count,group)=>count+group.matches.length,0);
+ summary.textContent=groups.length+' of '+activeItems.length+' remaining shopping-list items matched '+(groups.length===1?'an':'')+' Albert Heijn Bonus offer'+(offerCount===1?'':'s')+'.';
+ if(!groups.length){
+  const empty=document.createElement('div');empty.className='offer-empty';empty.textContent='No direct or close name matches found for your remaining list.';
+  list.append(empty);return;
+ }
+ groups.forEach(group=>{
+  const card=document.createElement('section');card.className='offer-match-group';
+  const header=document.createElement('div');header.className='offer-match-heading';
+  const title=document.createElement('h3');title.textContent=group.item.text;
+  const count=document.createElement('span');count.className='offer-match-count';count.textContent=group.matches.length+' '+(group.matches.length===1?'offer':'offers');
+  header.append(title,count);card.append(header);
+  group.matches.slice(0,6).forEach(match=>{
+   const row=document.createElement('div');row.className='offer-product';
+   const main=document.createElement('div');main.className='offer-product-main';
+   const name=match.offer.productUrl?document.createElement('a'):document.createElement('span');
+   name.className='offer-product-name';name.textContent=match.offer.title;
+   if(match.offer.productUrl){name.href=match.offer.productUrl;name.target='_blank';name.rel='noopener';}
+   main.append(name);
+   const detail=document.createElement('div');detail.className='offer-product-detail';
+   const detailParts=[];if(match.offer.offerText)detailParts.push(match.offer.offerText);if(match.offer.subtitle&&match.offer.subtitle!==match.offer.title)detailParts.push(match.offer.subtitle);if(match.offer.section)detailParts.push(match.offer.section);
+   detail.textContent=detailParts.join(' · ')||'Included in the current Bonus folder';
+   main.append(detail);
+   const kind=document.createElement('span');kind.className='offer-match-type';kind.textContent=match.level==='direct'?'Name match':'Possible match';
+   row.append(main,kind);card.append(row);
+  });
+  if(group.matches.length>6){const more=document.createElement('div');more.className='offer-product-detail';more.textContent='+'+(group.matches.length-6)+' more matching offers';card.append(more);}
+  list.append(card);
+ });
+}
+async function loadWeeklyOffers(){
+ try{
+  const response=await fetch('./data/ah-offers.json',{cache:'no-store'});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  ahOfferData=await response.json();
+  if(ahOfferData.status!=='ok')ahOfferData=null;
+ }catch(error){ahOfferData=null;ahOfferError=String(error&&error.message||error);}
+ finally{ahOfferLoading=false;renderWeeklyOffers();}
+}
 function saveMacros(){try{localStorage.setItem(macroStoreKey,JSON.stringify(macros));$('status').textContent='Macro reference saved · '+fmt(new Date(),{hour:'2-digit',minute:'2-digit'});}catch(e){$('status').textContent='Could not save macro reference. Browser storage may be full.';}}
 function saveFoods(){try{localStorage.setItem(foodStoreKey,JSON.stringify(foods));}catch(e){$('status').textContent='Could not save meal selections. Browser storage may be full.';}}
 function saveWeights(){try{localStorage.setItem(weightStoreKey,JSON.stringify(weights));$('status').textContent='Weight saved on this device · '+fmt(new Date(),{hour:'2-digit',minute:'2-digit'});}catch(e){$('status').textContent='Could not save weight. Browser storage may be full.';}}
@@ -647,7 +781,7 @@ $('recipeBasic').addEventListener('click',()=>{
  const item=macros.find(x=>x.id===recipeEditingId);if(!item)return;
  item.components=null;saveMacros();renderMacros();refreshCalorieCells();$('recipeEditor').close();recipeEditingId=null;recipeDraft=[];
 });
-render();renderGroceries();renderMacros();updateMacroCreationType();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();renderGroceries();renderMacros();updateMacroCreationType();loadWeeklyOffers();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script>
 </body></html>

@@ -535,7 +535,7 @@ $('macroGroups').addEventListener('input',e=>{
  const input=e.target.closest('input[data-macro-id][data-macro-field]');if(!input)return;
  const item=macros.find(x=>x.id===input.dataset.macroId);if(!item)return;
  if(input.dataset.macroField!=='name'&&Array.isArray(item.components))return;
- item[input.dataset.macroField]=input.value;saveMacros();refreshMacroValues();refreshCalorieCells();
+ item[input.dataset.macroField]=input.value;saveMacros();if(!Array.isArray(item.components))renderMealRows();refreshMacroValues();refreshCalorieCells();
 });
 $('macroGroups').addEventListener('change',e=>{
  const input=e.target.closest('input[data-macro-id][data-macro-field="name"]');if(!input)return;

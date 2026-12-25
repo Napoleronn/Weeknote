@@ -116,6 +116,24 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 .recipe-actions button{border:1px solid var(--line);background:transparent;padding:10px 13px;cursor:pointer;color:var(--ink);font-size:11px}
 .recipe-actions .recipe-save{background:var(--ink);color:#fff;border-color:var(--ink)}
 .recipe-actions .recipe-basic{border:0;color:var(--muted);padding-left:0}
+
+.recipe-links-section{border-top:1px solid var(--line);margin-top:19px;padding-top:15px}
+.recipe-links-heading{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.recipe-link-note{font-size:12px;color:var(--muted);line-height:1.45;margin:0 0 11px}
+.recipe-link-add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) auto;gap:7px}
+.recipe-link-add input{min-width:0;width:100%;border:1px solid var(--line);background:#fffefa;border-radius:2px;padding:10px 8px;color:var(--ink);font:12px Arial,sans-serif}
+.recipe-link-add button{border:1px solid var(--ink);background:var(--ink);color:#fff;padding:0 12px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.recipe-links{list-style:none;margin:12px 0 0;padding:0}
+.recipe-links li{display:flex;align-items:center;gap:9px;border-top:1px solid var(--line);padding:8px 2px;font-size:12px}
+.recipe-links li a{flex:1;min-width:0;color:var(--accent);overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:2px}
+.recipe-links li button{border:0;background:none;color:#9b5148;font-size:18px;padding:0 5px;cursor:pointer}
+.recipe-links-empty{font:italic 13px Georgia,serif;color:#aaa69e;padding:8px 2px}
+.macro-reference-row td{background:#f4f3ef;padding:8px 10px!important}
+.macro-reference-list{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:11px}
+.macro-reference-label{color:var(--muted);font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.macro-reference-list a{color:var(--accent);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+@media(max-width:520px){.recipe-link-add{grid-template-columns:1fr}.recipe-link-add button{min-height:36px}}
+
 .macro-add{display:grid;grid-template-columns:minmax(95px,1fr) minmax(105px,1.4fr) repeat(4,minmax(48px,.7fr)) auto;gap:5px;margin-top:14px}
 .macro-add input,.macro-add select{width:100%;min-width:0;border:1px solid var(--line);background:#fffefa;border-radius:2px;padding:10px 6px;font:12px Arial,sans-serif;color:var(--ink);outline:none}
 .macro-add input:focus,.macro-add select:focus{border-color:#9c9a91}
@@ -140,8 +158,8 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 .page-description{font-size:13px;line-height:1.5;color:var(--muted);margin:10px 0 0;max-width:650px}
 .primary-tool{background:var(--ink);color:#fff;border-color:var(--ink)}.primary-tool:hover{background:var(--accent);border-color:var(--accent)}
 .list-hint{font-size:11px;color:var(--muted);letter-spacing:.07em;margin:-10px 0 16px}
-.list-rail{display:flex;flex-flow:row wrap;align-items:flex-start;align-content:flex-start;gap:16px;width:100%;overflow:visible;padding:4px 2px 18px;overscroll-behavior:contain}
-.list-card{position:relative;flex:0 0 var(--list-width);width:var(--list-width);max-width:calc(100vw - 42px);min-width:220px;display:flex;flex-direction:column;gap:11px;padding:15px;border:1px solid #3332;border-radius:8px;box-shadow:0 3px 12px #2221;color:#282723;transition:box-shadow .12s}
+.list-rail{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));grid-auto-rows:8px;grid-auto-flow:dense;align-items:start;gap:16px;width:100%;overflow:visible;padding:4px 2px 18px;overscroll-behavior:contain}
+.list-card{position:relative;grid-column:span var(--list-col-span,1);grid-row:span var(--list-row-span,1);width:var(--list-width);max-width:100%;min-width:0;align-self:start;display:flex;flex-direction:column;gap:11px;padding:15px;border:1px solid #3332;border-radius:8px;box-shadow:0 3px 12px #2221;color:#282723;transition:box-shadow .12s}
 .list-card.is-drag-placeholder{opacity:.22;border:1px dashed #555;box-shadow:none}
 .list-card.is-resizing{box-shadow:0 0 0 2px var(--accent),0 5px 18px #2222;transition:none}
 .list-card-head{display:flex;align-items:center;gap:8px}
@@ -362,6 +380,17 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
   </form>
   <ul class="recipe-list" id="recipeList"></ul>
   <div class="recipe-empty" id="recipeEmpty">No ingredients added yet.</div>
+  <section class="recipe-links-section" aria-label="Meal reference links">
+   <div class="recipe-links-heading">Reference links</div>
+   <p class="recipe-link-note">Add links to recipe videos, websites or other references for this meal.</p>
+   <form id="recipeLinkForm" class="recipe-link-add">
+    <input id="recipeLinkLabel" type="text" maxlength="90" placeholder="Link label (e.g. YouTube recipe)" aria-label="Reference link label">
+    <input id="recipeLinkUrl" type="url" maxlength="1000" placeholder="https://…" aria-label="Reference link URL" required>
+    <button type="submit">Add link</button>
+   </form>
+   <ul class="recipe-links" id="recipeLinks"></ul>
+   <div class="recipe-links-empty" id="recipeLinksEmpty">No reference links added yet.</div>
+  </section>
   <div class="recipe-actions">
    <button type="button" class="recipe-basic" id="recipeBasic">Use manual values</button>
    <div style="display:flex;gap:8px"><button type="button" id="recipeCancel">Cancel</button><button type="button" class="recipe-save" id="recipeSave">Save ingredients</button></div>
@@ -395,8 +424,18 @@ function normalizeComponents(value){
  return value.filter(x=>x&&typeof x.macroId==='string'&&Number.isFinite(Number(x.quantity))&&Number(x.quantity)>0)
   .map(x=>({macroId:x.macroId,quantity:Number(x.quantity)}));
 }
+function normalizeReferenceLinks(value){
+ if(!Array.isArray(value))return [];
+ return value.filter(link=>{
+  if(!link||typeof link.url!=='string')return false;
+  try{const url=new URL(link.url);return url.protocol==='http:'||url.protocol==='https:';}catch(e){return false;}
+ }).map(link=>{
+  const url=new URL(link.url);
+  return {id:String(link.id||makeId()),label:String(link.label||url.hostname).slice(0,90),url:url.href.slice(0,1000)};
+ });
+}
 function normalizeMacro(x){
- return {id:String(x.id||makeId()),name:String(x.name||''),kcal:String(x.kcal??''),protein:String(x.protein??''),carbs:String(x.carbs??''),fat:String(x.fat??''),components:normalizeComponents(x.components)};
+ return {id:String(x.id||makeId()),name:String(x.name||''),kcal:String(x.kcal??''),protein:String(x.protein??''),carbs:String(x.carbs??''),fat:String(x.fat??''),components:normalizeComponents(x.components),links:normalizeReferenceLinks(x.links)};
 }
 function sanitizeFoods(value){
  const output={};if(!value||typeof value!=='object'||Array.isArray(value))return output;
@@ -414,7 +453,7 @@ function sanitizeFoods(value){
 }
 let foods={};try{foods=sanitizeFoods(JSON.parse(localStorage.getItem(foodStoreKey)||'{}'));}catch(e){foods={};}
 let weights={};try{const saved=JSON.parse(localStorage.getItem(weightStoreKey)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))weights=Object.fromEntries(Object.entries(saved).filter(([date,value])=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Number(value))&&Number(value)>0).map(([date,value])=>[date,String(value)]));}catch(e){weights={};}
-let weekStart=monday(new Date()),editing=null,recipeEditingId=null,recipeDraft=[],editingWeightDate=null;
+let weekStart=monday(new Date()),editing=null,recipeEditingId=null,recipeDraft=[],recipeLinksDraft=[],editingWeightDate=null;
 const listsStoreKey='weeknote.lists.v1',cashbookStoreKey='weeknote.cashbook.v1',cashCurrencyStoreKey='weeknote.cashbookCurrency.v1';
 let lists=[];try{const saved=JSON.parse(localStorage.getItem(listsStoreKey)||'[]');if(Array.isArray(saved))lists=saved.map(normalizeList).filter(Boolean);}catch(e){lists=[];}
 let cashbook=[];try{const saved=JSON.parse(localStorage.getItem(cashbookStoreKey)||'[]');if(Array.isArray(saved))cashbook=saved.map(normalizeCashEntry).filter(Boolean);}catch(e){cashbook=[];}
@@ -483,6 +522,15 @@ function startCashEdit(id){
  $('cashPurpose').value=x.purpose;$('cashDate').value=x.date;$('cashNotes').value=x.notes;$('cashSubmit').textContent='SAVE CHANGES';$('cashCancelEdit').hidden=false;
  $('cashDescription').focus();$('cashbookForm').scrollIntoView({behavior:'smooth',block:'center'});
 }
+function updateListCardGrid(card,item){
+ const rail=$('listRail'),gap=16,minColumn=300,railWidth=Math.max(1,rail.clientWidth);
+ const columns=Math.max(1,Math.floor((railWidth+gap)/(minColumn+gap)));
+ const trackWidth=(railWidth-gap*(columns-1))/columns;
+ const colSpan=Math.max(1,Math.min(columns,Math.ceil(item.width/(trackWidth*1.15))));
+ const rowSpan=Math.max(1,Math.ceil((item.height+gap)/(8+gap)));
+ card.style.setProperty('--list-col-span',String(colSpan));
+ card.style.setProperty('--list-row-span',String(rowSpan));
+}
 function renderLists(){
  const rail=$('listRail');rail.replaceChildren();
  lists.forEach(item=>{
@@ -514,7 +562,7 @@ function renderLists(){
    const handle=document.createElement('button');handle.type='button';handle.className='list-resize-handle';handle.dataset.resizeDir=dir;handle.dataset.resizeId=item.id;
    handle.setAttribute('aria-label','Resize '+item.title+' from '+dir);handle.title='Drag to resize';card.append(handle);
   });
-  rail.append(card);
+  rail.append(card);updateListCardGrid(card,item);
  });$('listsEmpty').hidden=lists.length>0;
 }
 function activateTab(tab){
@@ -631,13 +679,23 @@ function renderMealRows(){
   const row=document.createElement('tr');row.className='macro-meal-row';
   const nameCell=document.createElement('td'),toggle=document.createElement('button');
   toggle.type='button';toggle.className='macro-toggle';toggle.textContent=expandedMeals.has(item.id)?'▾':'▸';toggle.dataset.toggleMeal=item.id;
-  toggle.setAttribute('aria-expanded',expandedMeals.has(item.id)?'true':'false');toggle.setAttribute('aria-label',(expandedMeals.has(item.id)?'Collapse ':'Expand ')+item.name+' ingredients');
+  toggle.setAttribute('aria-expanded',expandedMeals.has(item.id)?'true':'false');toggle.setAttribute('aria-label',(expandedMeals.has(item.id)?'Collapse ':'Expand ')+item.name+' ingredients and references');
   nameCell.append(toggle,makeMacroInput(item,'name','Meal name',true));row.append(nameCell);
   ['kcal','protein','carbs','fat'].forEach(field=>row.append(makeMacroValueCell(macroTotals(item.id)[field])));
   const action=document.createElement('td'),edit=document.createElement('button'),remove=document.createElement('button');
   edit.type='button';edit.className='macro-compose is-recipe';edit.textContent='EDIT';edit.dataset.composeMacro=item.id;
   remove.type='button';remove.className='macro-delete';remove.textContent='×';remove.dataset.removeMacro=item.id;remove.setAttribute('aria-label','Remove '+item.name);
   action.append(edit,remove);row.append(action);body.append(row);
+  if(Array.isArray(item.links)&&item.links.length){
+   const referenceRow=document.createElement('tr');referenceRow.className='macro-reference-row';
+   const referenceCell=document.createElement('td');referenceCell.colSpan=6;
+   const referenceWrap=document.createElement('div');referenceWrap.className='macro-reference-list';
+   const referenceLabel=document.createElement('span');referenceLabel.className='macro-reference-label';referenceLabel.textContent='References';referenceWrap.append(referenceLabel);
+   item.links.forEach(link=>{
+    const anchor=document.createElement('a');anchor.href=link.url;anchor.target='_blank';anchor.rel='noopener noreferrer';anchor.textContent=link.label;anchor.title=link.url;referenceWrap.append(anchor);
+   });
+   referenceCell.append(referenceWrap);referenceRow.append(referenceCell);body.append(referenceRow);
+  }
   if(expandedMeals.has(item.id)){
    item.components.forEach(component=>{
     const ingredient=macros.find(x=>x.id===component.macroId);if(!ingredient)return;
@@ -836,12 +894,34 @@ function renderRecipeEditor(){
   row.append(name,quantity,remove);list.append(row);
  });
  $('recipeEmpty').hidden=recipeDraft.length>0;
+ const referenceList=$('recipeLinks');referenceList.replaceChildren();
+ recipeLinksDraft.forEach(link=>{
+  const row=document.createElement('li'),anchor=document.createElement('a'),remove=document.createElement('button');
+  anchor.href=link.url;anchor.target='_blank';anchor.rel='noopener noreferrer';anchor.textContent=link.label;anchor.title=link.url;
+  remove.type='button';remove.textContent='×';remove.dataset.removeRecipeLink=link.id;remove.setAttribute('aria-label','Remove '+link.label);
+  row.append(anchor,remove);referenceList.append(row);
+ });
+ $('recipeLinksEmpty').hidden=recipeLinksDraft.length>0;
 }
 function openRecipeEditor(id){
  const item=macros.find(x=>x.id===id);if(!item)return;
  recipeEditingId=id;recipeDraft=Array.isArray(item.components)?item.components.map(x=>({...x})):[];
- $('recipeTitle').textContent='Ingredients · '+item.name;renderRecipeEditor();$('recipeEditor').showModal();
+ recipeLinksDraft=normalizeReferenceLinks(item.links);
+ $('recipeTitle').textContent='Meal details · '+item.name;renderRecipeEditor();$('recipeEditor').showModal();
 }
+$('recipeLinkForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const rawUrl=$('recipeLinkUrl').value.trim();if(!rawUrl)return;
+ let parsed;try{parsed=new URL(rawUrl);}catch(err){$('recipeLinkUrl').focus();return;}
+ if(parsed.protocol!=='http:'&&parsed.protocol!=='https:'){alert('Please use a website link beginning with http:// or https://.');return;}
+ const label=$('recipeLinkLabel').value.trim()||parsed.hostname;
+ recipeLinksDraft.push({id:makeId(),label:label.slice(0,90),url:parsed.href.slice(0,1000)});
+ $('recipeLinkLabel').value='';$('recipeLinkUrl').value='';renderRecipeEditor();$('recipeLinkUrl').focus();
+});
+$('recipeLinks').addEventListener('click',e=>{
+ const button=e.target.closest('button[data-remove-recipe-link]');if(!button)return;
+ recipeLinksDraft=recipeLinksDraft.filter(x=>x.id!==button.dataset.removeRecipeLink);renderRecipeEditor();
+});
 $('recipeAddForm').addEventListener('submit',e=>{
  e.preventDefault();const macroId=$('recipeIngredient').value,quantity=Number($('recipeQuantity').value);
  if(!macroId||!Number.isFinite(quantity)||quantity<=0)return;
@@ -852,14 +932,16 @@ $('recipeList').addEventListener('click',e=>{
  const button=e.target.closest('button[data-remove-recipe-index]');if(!button)return;
  recipeDraft.splice(Number(button.dataset.removeRecipeIndex),1);renderRecipeEditor();
 });
-$('recipeCancel').addEventListener('click',()=>{$('recipeEditor').close();recipeEditingId=null;recipeDraft=[];});
+$('recipeCancel').addEventListener('click',()=>{$('recipeEditor').close();recipeEditingId=null;recipeDraft=[];recipeLinksDraft=[];});
 $('recipeSave').addEventListener('click',()=>{
  const item=macros.find(x=>x.id===recipeEditingId);if(!item||!recipeDraft.length){alert('Add at least one ingredient before saving.');return;}
- item.components=recipeDraft.map(x=>({...x}));saveMacros();renderMacros();refreshCalorieCells();$('recipeEditor').close();recipeEditingId=null;recipeDraft=[];
+ item.components=recipeDraft.map(x=>({...x}));item.links=normalizeReferenceLinks(recipeLinksDraft);
+ saveMacros();renderMacros();refreshCalorieCells();$('recipeEditor').close();recipeEditingId=null;recipeDraft=[];recipeLinksDraft=[];
 });
 $('recipeBasic').addEventListener('click',()=>{
  const item=macros.find(x=>x.id===recipeEditingId);if(!item)return;
- item.components=null;saveMacros();renderMacros();refreshCalorieCells();$('recipeEditor').close();recipeEditingId=null;recipeDraft=[];
+ item.components=null;item.links=normalizeReferenceLinks(recipeLinksDraft);
+ saveMacros();renderMacros();refreshCalorieCells();$('recipeEditor').close();recipeEditingId=null;recipeDraft=[];recipeLinksDraft=[];
 });
 
 
@@ -887,6 +969,7 @@ window.addEventListener('pointermove',e=>{
   if(dir.includes('s'))item.height=Math.min(900,Math.max(260,state.startH+dy));
   if(dir.includes('n'))item.height=Math.min(900,Math.max(260,state.startH-dy));
   state.card.style.setProperty('--list-width',item.width+'px');state.card.style.height=item.height+'px';
+  updateListCardGrid(state.card,item);
   const widthInput=state.card.querySelector('[data-list-width]'),heightInput=state.card.querySelector('[data-list-height]');
   if(widthInput){widthInput.value=String(Math.round(item.width/10)*10);widthInput.parentElement.firstChild.textContent='Width · '+Math.round(item.width)+' px';}
   if(heightInput){heightInput.value=String(Math.round(item.height/20)*20);heightInput.parentElement.firstChild.textContent='Height · '+Math.round(item.height)+' px';}
@@ -927,6 +1010,7 @@ function finishListPointer(e){
   listDragState=null;
  }
 }
+window.addEventListener('resize',()=>document.querySelectorAll('#listRail .list-card').forEach(card=>{const item=lists.find(x=>x.id===card.dataset.listId);if(item)updateListCardGrid(card,item);}));
 window.addEventListener('pointerup',finishListPointer);
 window.addEventListener('pointercancel',finishListPointer);
 $('createList').addEventListener('click',()=>{

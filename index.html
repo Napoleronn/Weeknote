@@ -140,10 +140,24 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 .page-description{font-size:13px;line-height:1.5;color:var(--muted);margin:10px 0 0;max-width:650px}
 .primary-tool{background:var(--ink);color:#fff;border-color:var(--ink)}.primary-tool:hover{background:var(--accent);border-color:var(--accent)}
 .list-hint{font-size:11px;color:var(--muted);letter-spacing:.07em;margin:-10px 0 16px}
-.list-rail{display:flex;align-items:flex-start;gap:16px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 18px;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
-.list-card{flex:0 0 auto;width:var(--list-width);max-width:calc(100vw - 42px);min-width:220px;display:flex;flex-direction:column;gap:11px;padding:15px;border:1px solid #3332;border-radius:8px;box-shadow:0 3px 12px #2221;scroll-snap-align:start;color:#282723}
-.list-card-head{display:flex;align-items:center;gap:8px}.list-title-input{flex:1;min-width:0;border:0;border-bottom:1px solid #3333;background:transparent;color:inherit;padding:5px 1px;font:22px Georgia,serif;outline:none}
+.list-rail{display:flex;flex-flow:row wrap;align-items:flex-start;align-content:flex-start;gap:16px;width:100%;overflow:visible;padding:4px 2px 18px;overscroll-behavior:contain}
+.list-card{position:relative;flex:0 0 var(--list-width);width:var(--list-width);max-width:calc(100vw - 42px);min-width:220px;display:flex;flex-direction:column;gap:11px;padding:15px;border:1px solid #3332;border-radius:8px;box-shadow:0 3px 12px #2221;color:#282723;transition:box-shadow .12s}
+.list-card.is-dragging{opacity:.55;box-shadow:0 9px 28px #2223;z-index:4}
+.list-card.is-resizing{box-shadow:0 0 0 2px var(--accent),0 5px 18px #2222;transition:none}
+.list-card-head{display:flex;align-items:center;gap:8px}.list-drag{flex:0 0 auto;border:0;background:transparent;color:#777;padding:4px 3px;font-size:18px;line-height:1;cursor:grab;touch-action:none;user-select:none}.list-drag:active{cursor:grabbing}
+.list-title-input{flex:1;min-width:0;border:0;border-bottom:1px solid #3333;background:transparent;color:inherit;padding:5px 1px;font:22px Georgia,serif;outline:none}
 .list-title-input:focus{border-bottom-color:#3339}.list-delete{border:0;background:transparent;color:#777;font-size:20px;cursor:pointer;padding:3px 5px}
+.list-resize-handle{position:absolute;z-index:3;display:block;width:10px;height:10px;min-width:0;min-height:0;padding:0;border:1px solid #777;background:#fff;border-radius:2px;opacity:.55;touch-action:none;cursor:crosshair}
+.list-resize-handle:hover,.list-card.is-resizing .list-resize-handle{opacity:1;background:#fff}
+.list-resize-handle[data-resize-dir="n"]{top:-5px;left:50%;transform:translateX(-50%);cursor:ns-resize}
+.list-resize-handle[data-resize-dir="s"]{bottom:-5px;left:50%;transform:translateX(-50%);cursor:ns-resize}
+.list-resize-handle[data-resize-dir="e"]{right:-5px;top:50%;transform:translateY(-50%);cursor:ew-resize}
+.list-resize-handle[data-resize-dir="w"]{left:-5px;top:50%;transform:translateY(-50%);cursor:ew-resize}
+.list-resize-handle[data-resize-dir="ne"]{right:-5px;top:-5px;cursor:nesw-resize}
+.list-resize-handle[data-resize-dir="nw"]{left:-5px;top:-5px;cursor:nwse-resize}
+.list-resize-handle[data-resize-dir="se"]{right:-5px;bottom:-5px;cursor:nwse-resize}
+.list-resize-handle[data-resize-dir="sw"]{left:-5px;bottom:-5px;cursor:nesw-resize}
+@media(hover:none){.list-resize-handle{opacity:.75}}
 .list-settings{border-bottom:1px solid #3332;padding-bottom:9px}.list-settings summary{cursor:pointer;list-style:none;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#555;padding:3px 0}
 .list-settings summary::-webkit-details-marker{display:none}.list-settings summary:after{content:'＋';float:right}.list-settings[open] summary:after{content:'−'}
 .list-size-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding-top:10px}
@@ -292,7 +306,7 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
   <div><div class="eyebrow">PERSONAL</div><h2 class="page-title">Lists</h2><p class="page-description">Create separate checklists, then swipe sideways between them. Each list has its own size and colour.</p></div>
   <button class="tool primary-tool" id="createList" type="button">+ NEW LIST</button>
  </div>
- <div class="list-hint">SWIPE OR SCROLL SIDEWAYS TO MOVE BETWEEN LISTS</div>
+ <div class="list-hint">DRAG THE GRIP TO REORDER · PULL THE EDGES OR CORNERS TO RESIZE</div>
  <div class="list-rail" id="listRail" aria-label="Your lists"></div>
  <div class="lists-empty" id="listsEmpty" hidden>No lists yet. Create your first list to get started.</div>
 </section>
@@ -374,7 +388,7 @@ function normalizeList(value){
  if(!value||typeof value!=='object')return null;
  const color=typeof value.color==='string'&&/^#[0-9a-f]{6}$/i.test(value.color)?value.color:'#fff1c9';
  const items=Array.isArray(value.items)?value.items.filter(x=>x&&typeof x.text==='string').map(x=>({id:String(x.id||makeId()),text:x.text.slice(0,180),checked:!!x.checked})):[];
- return {id:String(value.id||makeId()),title:String(value.title||'Untitled list').slice(0,70),color,width:Math.min(560,Math.max(220,Number(value.width)||320)),height:Math.min(760,Math.max(260,Number(value.height)||440)),items};
+ return {id:String(value.id||makeId()),title:String(value.title||'Untitled list').slice(0,70),color,width:Math.min(760,Math.max(220,Number(value.width)||320)),height:Math.min(900,Math.max(260,Number(value.height)||440)),items};
 }
 function normalizeCashEntry(value){
  if(!value||typeof value!=='object')return null;
@@ -482,14 +496,15 @@ function renderLists(){
  lists.forEach(item=>{
   const card=document.createElement('article');card.className='list-card';card.dataset.listId=item.id;card.style.setProperty('--list-width',item.width+'px');card.style.height=item.height+'px';card.style.backgroundColor=item.color;
   const head=document.createElement('div');head.className='list-card-head';
+  const drag=document.createElement('button');drag.type='button';drag.className='list-drag';drag.textContent='⠿';drag.dataset.listDrag=item.id;drag.setAttribute('aria-label','Drag to reorder '+item.title);drag.title='Drag to reorder';
   const title=document.createElement('input');title.className='list-title-input';title.value=item.title;title.maxLength=70;title.setAttribute('aria-label','List title');title.dataset.listTitle=item.id;
-  const del=document.createElement('button');del.type='button';del.className='list-delete';del.textContent='×';del.dataset.deleteList=item.id;del.setAttribute('aria-label','Delete '+item.title);head.append(title,del);
+  const del=document.createElement('button');del.type='button';del.className='list-delete';del.textContent='×';del.dataset.deleteList=item.id;del.setAttribute('aria-label','Delete '+item.title);head.append(drag,title,del);
   const settings=document.createElement('details');settings.className='list-settings';const summary=document.createElement('summary');summary.textContent='Size & colour';settings.append(summary);
   const controls=document.createElement('div');controls.className='list-size-controls';
   const wl=document.createElement('label');wl.append(document.createTextNode('Width · '+item.width+' px'));
-  const w=document.createElement('input');w.type='range';w.min='220';w.max='560';w.step='10';w.value=String(item.width);w.dataset.listWidth=item.id;wl.append(w);
+  const w=document.createElement('input');w.type='range';w.min='220';w.max='760';w.step='10';w.value=String(item.width);w.dataset.listWidth=item.id;wl.append(w);
   const hl=document.createElement('label');hl.append(document.createTextNode('Height · '+item.height+' px'));
-  const he=document.createElement('input');he.type='range';he.min='260';he.max='760';he.step='20';he.value=String(item.height);he.dataset.listHeight=item.id;hl.append(he);
+  const he=document.createElement('input');he.type='range';he.min='260';he.max='900';he.step='20';he.value=String(item.height);he.dataset.listHeight=item.id;hl.append(he);
   const cl=document.createElement('label');cl.append(document.createTextNode('Background colour'));
   const c=document.createElement('input');c.type='color';c.value=item.color;c.dataset.listColor=item.id;cl.append(c);controls.append(wl,hl,cl);settings.append(controls);
   const form=document.createElement('form');form.className='list-item-add';form.dataset.addListItem=item.id;
@@ -503,7 +518,12 @@ function renderLists(){
    const rm=document.createElement('button');rm.type='button';rm.className='list-item-remove';rm.textContent='×';rm.dataset.removeListItem=item.id+'|'+entry.id;rm.setAttribute('aria-label','Remove '+entry.text);li.append(cb,label,rm);ul.append(li);
   });
   const foot=document.createElement('div');foot.className='list-card-foot';const clear=document.createElement('button');clear.type='button';clear.className='list-clear';clear.textContent='Clear completed';clear.dataset.clearList=item.id;clear.hidden=!item.items.some(x=>x.checked);foot.append(clear);
-  card.append(head,settings,form,ul,foot);rail.append(card);
+  card.append(head,settings,form,ul,foot);
+  ['n','s','e','w','ne','nw','se','sw'].forEach(dir=>{
+   const handle=document.createElement('button');handle.type='button';handle.className='list-resize-handle';handle.dataset.resizeDir=dir;handle.dataset.resizeId=item.id;
+   handle.setAttribute('aria-label','Resize '+item.title+' from '+dir);handle.title='Drag to resize';card.append(handle);
+  });
+  rail.append(card);
  });$('listsEmpty').hidden=lists.length>0;
 }
 function activateTab(tab){
@@ -850,6 +870,65 @@ $('recipeBasic').addEventListener('click',()=>{
  const item=macros.find(x=>x.id===recipeEditingId);if(!item)return;
  item.components=null;saveMacros();renderMacros();refreshCalorieCells();$('recipeEditor').close();recipeEditingId=null;recipeDraft=[];
 });
+
+
+let listDragState=null,listResizeState=null;
+$('listRail').addEventListener('pointerdown',e=>{
+ const resize=e.target.closest('[data-resize-dir]');
+ if(resize){
+  const item=lists.find(x=>x.id===resize.dataset.resizeId),card=resize.closest('.list-card');if(!item||!card)return;
+  e.preventDefault();e.stopPropagation();listResizeState={id:item.id,dir:resize.dataset.resizeDir,startX:e.clientX,startY:e.clientY,startW:item.width,startH:item.height,pointerId:e.pointerId,card};
+  card.classList.add('is-resizing');resize.setPointerCapture(e.pointerId);return;
+ }
+ const drag=e.target.closest('[data-list-drag]');
+ if(drag){
+  const card=drag.closest('.list-card');if(!card)return;
+  e.preventDefault();listDragState={id:drag.dataset.listDrag,card,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId,moved:false};
+  drag.setPointerCapture(e.pointerId);
+ }
+});
+window.addEventListener('pointermove',e=>{
+ if(listResizeState&&e.pointerId===listResizeState.pointerId){
+  const state=listResizeState,item=lists.find(x=>x.id===state.id);if(!item)return;
+  const dx=e.clientX-state.startX,dy=e.clientY-state.startY,dir=state.dir;
+  if(dir.includes('e'))item.width=Math.min(760,Math.max(220,state.startW+dx));
+  if(dir.includes('w'))item.width=Math.min(760,Math.max(220,state.startW-dx));
+  if(dir.includes('s'))item.height=Math.min(900,Math.max(260,state.startH+dy));
+  if(dir.includes('n'))item.height=Math.min(900,Math.max(260,state.startH-dy));
+  state.card.style.setProperty('--list-width',item.width+'px');state.card.style.height=item.height+'px';
+  const widthInput=state.card.querySelector('[data-list-width]'),heightInput=state.card.querySelector('[data-list-height]');
+  if(widthInput){widthInput.value=String(Math.round(item.width/10)*10);widthInput.parentElement.firstChild.textContent='Width · '+Math.round(item.width)+' px';}
+  if(heightInput){heightInput.value=String(Math.round(item.height/20)*20);heightInput.parentElement.firstChild.textContent='Height · '+Math.round(item.height)+' px';}
+  e.preventDefault();return;
+ }
+ if(listDragState&&e.pointerId===listDragState.pointerId){
+  const state=listDragState;
+  if(!state.moved&&Math.hypot(e.clientX-state.startX,e.clientY-state.startY)<6)return;
+  state.moved=true;state.card.classList.add('is-dragging');
+  const under=document.elementFromPoint(e.clientX,e.clientY),target=under&&under.closest('.list-card');
+  if(!target||target===state.card)return;
+  const rect=target.getBoundingClientRect();
+  const before=(e.clientY<rect.top+rect.height/2)||(e.clientY<rect.bottom&&e.clientX<rect.left+rect.width/2);
+  if(before)target.parentNode.insertBefore(state.card,target);
+  else target.parentNode.insertBefore(state.card,target.nextSibling);
+  e.preventDefault();
+ }
+});
+function finishListPointer(e){
+ if(listResizeState&&e.pointerId===listResizeState.pointerId){
+  listResizeState.card.classList.remove('is-resizing');listResizeState=null;saveLists();return;
+ }
+ if(listDragState&&e.pointerId===listDragState.pointerId){
+  const state=listDragState;state.card.classList.remove('is-dragging');
+  if(state.moved){
+   const order=[...$('listRail').querySelectorAll('.list-card')].map(card=>card.dataset.listId);
+   lists.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));saveLists();
+  }
+  listDragState=null;
+ }
+}
+window.addEventListener('pointerup',finishListPointer);
+window.addEventListener('pointercancel',finishListPointer);
 
 $('createList').addEventListener('click',()=>{
  lists.push(normalizeList({id:makeId(),title:'New list',color:'#fff1c9',width:320,height:440,items:[]}));saveLists();renderLists();

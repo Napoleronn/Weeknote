@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f8f7f4">
-<meta name="description" content="Gistar is a simple weekly meal and training planner.">
+<meta name="description" content="GISTR is a simple weekly meal and training planner.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Gistar">
-<title>Gistar — Weekly Planner</title>
+<meta name="apple-mobile-web-app-title" content="GISTR">
+<title>GISTR</title>
 <style>
 :root{--paper:#f8f7f4;--ink:#242321;--muted:#898780;--line:#deddd8;--today:#eeede9;--accent:#42685b}
 *{box-sizing:border-box}
@@ -247,7 +247,7 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
  <div><div class="eyebrow" id="weeklabel">WEEK —</div><h1 class="heading" id="range">This week</h1></div>
  <nav class="nav" aria-label="Week navigation"><button class="arrow" id="prev" aria-label="Previous week">‹</button><button id="today">THIS WEEK</button><button class="arrow" id="next" aria-label="Next week">›</button></nav>
 </header>
-<nav class="app-tabs" aria-label="Gistar sections">
+<nav class="app-tabs" aria-label="GISTR sections">
  <button type="button" data-tab="planner" aria-selected="true">Weekplanner</button>
  <button type="button" data-tab="lists" aria-selected="false">Lists</button>
  <button type="button" data-tab="cashbook" aria-selected="false">Cashbook</button>
@@ -766,7 +766,7 @@ function makeDayHead(date,todayKey){const h=document.createElement('div');h.clas
 function refreshCalorieCells(){document.querySelectorAll('.cell.calories').forEach(updateCell);}
 function render(){
  const days=Array.from({length:7},(_,i)=>addDays(weekStart,i)),end=days[6],todayKey=key(new Date());
- $('weeklabel').textContent='GISTAR · WEEK '+isoWeek(weekStart)+' · '+weekStart.getFullYear();
+ $('weeklabel').textContent='GISTR · WEEK '+isoWeek(weekStart)+' · '+weekStart.getFullYear();
  $('range').textContent=days[0].getDate()+'–'+end.getDate()+' '+fmt(end,{month:'long'})+' '+end.getFullYear();
  $('heads').replaceChildren(...days.map(d=>makeDayHead(d,todayKey)));
  const rows=$('rows');rows.replaceChildren();
@@ -810,8 +810,8 @@ $('entryText').addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==
 document.addEventListener('click',e=>{const cell=e.target.closest('.cell[data-date]');if(cell)openEditor(cell.dataset.date,cell.dataset.cat);});
 document.addEventListener('keydown',e=>{const cell=e.target.closest&&e.target.closest('.cell[data-date]');if(cell&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openEditor(cell.dataset.date,cell.dataset.cat);}});
 $('export').addEventListener('click',()=>{
- const blob=new Blob([JSON.stringify({app:'Gistar',version:7,exported:new Date().toISOString(),entries,groceries,macros,foods,weights,lists,cashbook,cashCurrency},null,2)],{type:'application/json'});
- const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='gistar-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ const blob=new Blob([JSON.stringify({app:'GISTR',version:7,exported:new Date().toISOString(),entries,groceries,macros,foods,weights,lists,cashbook,cashCurrency},null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='gistr-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 $('import').addEventListener('click',()=>$('file').click());
 $('file').addEventListener('change',async e=>{
@@ -828,7 +828,7 @@ $('file').addEventListener('change',async e=>{
   if(['EUR','GBP','USD'].includes(data.cashCurrency)){cashCurrency=data.cashCurrency;saveCashCurrency();renderCashbook();}
 
   render();$('status').textContent='Backup imported successfully.';
- }catch(err){alert('That file does not look like a valid Gistar backup.');}finally{e.target.value='';}
+ }catch(err){alert('That file does not look like a valid GISTR backup.');}finally{e.target.value='';}
 });
 $('groceryForm').addEventListener('submit',e=>{e.preventDefault();addGrocery($('groceryInput').value);$('groceryInput').value='';$('groceryInput').focus();});
 $('groceryItems').addEventListener('change',e=>{

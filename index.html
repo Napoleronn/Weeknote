@@ -873,6 +873,7 @@ $('listRail').addEventListener('pointerdown',e=>{
  }
  const card=e.target.closest('.list-card');
  if(!card||e.target.closest('input,textarea,select,button,summary,a,label,form'))return;
+ e.preventDefault();
  const rect=card.getBoundingClientRect();
  listDragState={id:card.dataset.listId,card,startX:e.clientX,startY:e.clientY,offsetX:e.clientX-rect.left,offsetY:e.clientY-rect.top,pointerId:e.pointerId,moved:false,preview:null};
  try{card.setPointerCapture(e.pointerId);}catch(err){}

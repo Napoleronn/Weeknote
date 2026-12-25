@@ -316,7 +316,7 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
   <div><div class="eyebrow">PERSONAL</div><h2 class="page-title">Lists</h2><p class="page-description">Create separate checklists, then swipe sideways between them. Each list has its own size and colour.</p></div>
   <button class="tool primary-tool" id="createList" type="button">+ NEW LIST</button>
  </div>
- <div class="list-hint">DRAG THE GRIP TO REORDER · PULL THE EDGES OR CORNERS TO RESIZE</div>
+ <div class="list-hint">DRAG A NOTE TO REARRANGE · DRAG ITS BOTTOM-RIGHT CORNER TO RESIZE</div>
  <div class="list-rail" id="listRail" aria-label="Your lists"></div>
  <div class="lists-empty" id="listsEmpty" hidden>No lists yet. Create your first list to get started.</div>
 </section>
@@ -934,7 +934,8 @@ $('recipeList').addEventListener('click',e=>{
 });
 $('recipeCancel').addEventListener('click',()=>{$('recipeEditor').close();recipeEditingId=null;recipeDraft=[];recipeLinksDraft=[];});
 $('recipeSave').addEventListener('click',()=>{
- const item=macros.find(x=>x.id===recipeEditingId);if(!item||!recipeDraft.length){alert('Add at least one ingredient before saving.');return;}
+ const item=macros.find(x=>x.id===recipeEditingId);if(!item)return;
+ if(!recipeDraft.length&&!recipeLinksDraft.length&&!Array.isArray(item.components)){alert('Add at least one ingredient or reference link before saving.');return;}
  item.components=recipeDraft.map(x=>({...x}));item.links=normalizeReferenceLinks(recipeLinksDraft);
  saveMacros();renderMacros();refreshCalorieCells();$('recipeEditor').close();recipeEditingId=null;recipeDraft=[];recipeLinksDraft=[];
 });
@@ -1029,7 +1030,8 @@ $('listRail').addEventListener('input',e=>{
  const list=lists.find(x=>x.id===(slider.dataset.listWidth||slider.dataset.listHeight));if(!list)return;
  const card=slider.closest('.list-card'),label=slider.parentElement;
  if(slider.dataset.listWidth){list.width=Number(slider.value);card.style.setProperty('--list-width',list.width+'px');label.firstChild.textContent='Width · '+list.width+' px';}
- else{list.height=Number(slider.value);card.style.height=list.height+'px';label.firstChild.textContent='Height · '+list.height+' px';}saveLists();
+ else{list.height=Number(slider.value);card.style.height=list.height+'px';label.firstChild.textContent='Height · '+list.height+' px';}
+ updateListCardGrid(card,list);saveLists();
 });
 $('listRail').addEventListener('change',e=>{
  const cb=e.target.closest('input[data-list-check]');if(cb){const [lid,iid]=cb.dataset.listCheck.split('|'),list=lists.find(x=>x.id===lid),item=list&&list.items.find(x=>x.id===iid);if(item){item.checked=cb.checked;saveLists();cb.closest('.list-item').classList.toggle('done',item.checked);const clear=cb.closest('.list-card').querySelector('[data-clear-list]');if(clear)clear.hidden=!list.items.some(x=>x.checked);}return;}

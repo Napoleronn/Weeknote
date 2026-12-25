@@ -849,7 +849,7 @@ $('entryText').addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==
 document.addEventListener('click',e=>{const cell=e.target.closest('.cell[data-date]');if(cell)openEditor(cell.dataset.date,cell.dataset.cat);});
 document.addEventListener('keydown',e=>{const cell=e.target.closest&&e.target.closest('.cell[data-date]');if(cell&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openEditor(cell.dataset.date,cell.dataset.cat);}});
 $('export').addEventListener('click',()=>{
- const blob=new Blob([JSON.stringify({app:'GISTR',version:7,exported:new Date().toISOString(),entries,groceries,macros,foods,weights,lists,cashbook,cashCurrency},null,2)],{type:'application/json'});
+ const blob=new Blob([JSON.stringify({app:'GISTR',version:8,exported:new Date().toISOString(),entries,groceries,macros,foods,weights,lists,cashbook,cashCurrency},null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='gistr-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 $('import').addEventListener('click',()=>$('file').click());

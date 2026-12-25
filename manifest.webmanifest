@@ -1,12 +1,12 @@
 {
-  "name": "Gistar — Weekly Planner",
-  "short_name": "Gistar",
+  "name": "GISTR",
+  "short_name": "GISTR",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f8f7f4",
   "theme_color": "#f8f7f4",
-  "description": "Gistar is a simple weekly meal and training planner.",
+  "description": "GISTR is a simple weekly meal and training planner.",
   "icons": [
     {"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"},
     {"src":"./apple-touch-icon.png","sizes":"180x180","type":"image/png","purpose":"any"}

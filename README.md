@@ -1,6 +1,6 @@
-# Weeknote
+# Gistar
 
-A simple weekly meal and training planner.
+Gistar is a simple weekly meal and training planner.
 
 ## Features
 - Monday–Sunday weekly view

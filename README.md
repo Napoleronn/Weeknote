@@ -1,6 +1,6 @@
-# Gistar
+# GISTR
 
-Gistar is a simple weekly meal and training planner.
+GISTR is a simple weekly meal and training planner.
 
 ## Features
 - Monday–Sunday weekly view

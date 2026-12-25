@@ -636,9 +636,9 @@ function matchesSavedMacros(text){
   while((match=pattern.exec(source))!==null){
    const start=match.index+match[1].length,end=start+match[2].length;
    const after=source.slice(end);
-   const suffix=after.match(/^\\s*(?:\\(\\s*)?(\\d+(?:[.,]\\d+)?)\\s*g(?:rams?)?\\s*\\)?/i);
+   const suffix=after.match(/^\s*(?:\(\s*)?(\d+(?:[.,]\d+)?)\s*g(?:rams?)?\s*\)?/i);
    const before=source.slice(0,match.index+match[1].length);
-   const prefix=before.match(/(\\d+(?:[.,]\\d+)?)\\s*g(?:rams?)?\\s*$/i);
+   const prefix=before.match(/(\d+(?:[.,]\d+)?)\s*g(?:rams?)?\s*$/i);
    const explicit=suffix||prefix;
    const amount=explicit?Number(explicit[1].replace(',','.')):null;
    const occupiedStart=prefix?match.index+match[1].length-prefix[0].length:start;

@@ -130,6 +130,63 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 .edit-help{font-size:12px;color:var(--muted);line-height:1.45;margin:0 0 12px}
 [hidden]{display:none!important}
 
+
+.app-tabs{display:flex;gap:4px;align-items:center;border-bottom:1px solid var(--line);margin:0 0 30px;overflow-x:auto}
+.app-tabs button{flex:0 0 auto;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:transparent;color:var(--muted);padding:13px 18px 12px;font:11px Arial,sans-serif;letter-spacing:.13em;text-transform:uppercase;cursor:pointer}
+.app-tabs button:hover{color:var(--ink)}.app-tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent);font-weight:700}
+.tab-page{min-width:0}.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin:5px 0 28px}
+.page-title{font:400 clamp(38px,4vw,58px)/1 Georgia,serif;letter-spacing:-.045em;margin:0}
+.page-description{font-size:13px;line-height:1.5;color:var(--muted);margin:10px 0 0;max-width:650px}
+.primary-tool{background:var(--ink);color:#fff;border-color:var(--ink)}.primary-tool:hover{background:var(--accent);border-color:var(--accent)}
+.list-hint{font-size:11px;color:var(--muted);letter-spacing:.07em;margin:-10px 0 16px}
+.list-rail{display:flex;align-items:flex-start;gap:16px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 18px;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+.list-card{flex:0 0 auto;width:var(--list-width);max-width:calc(100vw - 42px);min-width:220px;display:flex;flex-direction:column;gap:11px;padding:15px;border:1px solid #3332;border-radius:8px;box-shadow:0 3px 12px #2221;scroll-snap-align:start;color:#282723}
+.list-card-head{display:flex;align-items:center;gap:8px}.list-title-input{flex:1;min-width:0;border:0;border-bottom:1px solid #3333;background:transparent;color:inherit;padding:5px 1px;font:22px Georgia,serif;outline:none}
+.list-title-input:focus{border-bottom-color:#3339}.list-delete{border:0;background:transparent;color:#777;font-size:20px;cursor:pointer;padding:3px 5px}
+.list-settings{border-bottom:1px solid #3332;padding-bottom:9px}.list-settings summary{cursor:pointer;list-style:none;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#555;padding:3px 0}
+.list-settings summary::-webkit-details-marker{display:none}.list-settings summary:after{content:'＋';float:right}.list-settings[open] summary:after{content:'−'}
+.list-size-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding-top:10px}
+.list-size-controls label{display:grid;gap:5px;font-size:10px;color:#555}.list-size-controls input[type=range]{width:100%;accent-color:var(--accent)}
+.list-size-controls input[type=color]{width:100%;height:27px;border:0;padding:0;background:transparent;cursor:pointer}
+.list-item-add{display:flex;gap:6px}.list-item-add input{min-width:0;flex:1;border:1px solid #3333;border-radius:3px;background:#fff9;padding:10px;font:13px Arial,sans-serif;color:#242321}
+.list-item-add button{border:1px solid #333;background:#333;color:#fff;border-radius:3px;padding:0 12px;cursor:pointer}
+.list-items{list-style:none;padding:0;margin:0;flex:1;min-height:55px;overflow-y:auto;overscroll-behavior:contain}
+.list-item{display:flex;align-items:center;gap:9px;padding:9px 1px;border-bottom:1px solid #3332;font-size:14px}
+.list-item input{width:17px;height:17px;accent-color:var(--accent);flex:0 0 auto}.list-item label{flex:1;overflow-wrap:anywhere;line-height:1.4;cursor:pointer}
+.list-item.done label{color:#777;text-decoration:line-through}.list-item-remove{border:0;background:transparent;color:#777;font-size:18px;cursor:pointer;padding:1px 5px}
+.list-card-foot{display:flex;justify-content:flex-end;min-height:18px}.list-clear{border:0;background:transparent;color:#555;font-size:10px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;padding:3px}
+.lists-empty{font:italic 17px Georgia,serif;color:var(--muted);padding:25px 2px}
+.cashbook-head-tools{display:flex;align-items:center;gap:10px}.cash-currency{border:1px solid var(--line);background:#fffefa;padding:9px 10px;color:var(--ink);font:12px Arial,sans-serif}
+.cash-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 30px}
+.cash-summary-card{border:1px solid var(--line);padding:17px 18px;min-width:0;background:#fffefa}
+.cash-summary-label{font-size:10px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-bottom:12px}
+.cash-summary-value{font:27px Georgia,serif;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.cash-summary-card small{display:block;color:var(--muted);font-size:10px;margin-top:7px}
+.cashbook-form{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1.2fr 1fr;gap:9px;padding:18px;border:1px solid var(--line);background:#fdfcf9;margin-bottom:22px}
+.cash-field{display:grid;gap:6px;min-width:0}.cash-field.wide{grid-column:span 2}
+.cash-field label{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.cash-field input,.cash-field select{width:100%;min-width:0;border:1px solid var(--line);background:#fff;padding:10px 9px;font:13px Arial,sans-serif;color:var(--ink);border-radius:2px}
+.cash-field input:focus,.cash-field select:focus{outline:1px solid #aaa}
+.cash-form-actions{display:flex;align-items:center;gap:8px;grid-column:1/-1;margin-top:3px}
+.cash-form-actions button{border:1px solid var(--ink);background:var(--ink);color:#fff;padding:10px 15px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.cash-form-actions button.secondary{background:transparent;color:var(--ink);border-color:var(--line)}
+.cashbook-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.cashbook-filters select{border:1px solid var(--line);background:#fffefa;padding:9px 10px;color:var(--ink);font:12px Arial,sans-serif;min-width:145px}
+.cashbook-list{border-top:1px solid var(--line)}.cash-entry{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:18px;padding:14px 4px;border-bottom:1px solid var(--line)}
+.cash-entry-main{min-width:0}.cash-entry-name{font:19px Georgia,serif;overflow-wrap:anywhere}
+.cash-entry-meta{display:flex;flex-wrap:wrap;gap:7px 12px;margin-top:6px;color:var(--muted);font-size:10px;letter-spacing:.04em}
+.cash-entry-notes{font-size:11px;color:#777;margin-top:6px;overflow-wrap:anywhere}
+.cash-entry-amount{font:20px Georgia,serif;white-space:nowrap;font-variant-numeric:tabular-nums}.cash-entry-amount.income{color:#42685b}.cash-entry-amount.expense{color:#9b5148}
+.cash-entry-actions{display:flex;gap:5px}.cash-entry-actions button{border:0;background:transparent;color:var(--muted);font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:6px;cursor:pointer}
+.cash-entry-actions button:hover{color:var(--ink)}.cashbook-empty{font:italic 16px Georgia,serif;color:var(--muted);padding:20px 2px}
+@media(max-width:900px){.cashbook-form{grid-template-columns:repeat(3,minmax(0,1fr))}.cash-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+ .app-tabs{margin-bottom:24px}.app-tabs button{padding:12px 13px;font-size:10px}.page-head{align-items:flex-start;margin-bottom:22px}
+ .page-title{font-size:42px}.page-description{font-size:12px}.cashbook-head{display:block}
+ .cashbook-head-tools{justify-content:space-between;margin-top:18px}.cash-summary{gap:8px;margin-bottom:20px}
+ .cash-summary-card{padding:13px}.cash-summary-value{font-size:22px}.cashbook-form{grid-template-columns:repeat(2,minmax(0,1fr));padding:13px;gap:9px}
+ .cash-field.wide{grid-column:1/-1}.cash-form-actions{flex-wrap:wrap}.cash-entry{grid-template-columns:minmax(0,1fr) auto;gap:10px}
+ .cash-entry-main{grid-column:1}.cash-entry-amount{grid-column:2;grid-row:1;font-size:18px}
+ .cash-entry-actions{grid-column:1/-1;justify-content:flex-end}.cashbook-filters select{flex:1;min-width:120px}
+}
 @media(max-width:760px){
  .support-panels{grid-template-columns:1fr;gap:34px;margin-top:38px;padding-top:24px}
  .grocery-head,.macro-head{align-items:center;margin-bottom:17px}
@@ -161,10 +218,16 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 </head>
 <body>
 <main class="app">
-<header class="top">
+<header class="top" id="weekHeader">
  <div><div class="eyebrow" id="weeklabel">WEEK —</div><h1 class="heading" id="range">This week</h1></div>
  <nav class="nav" aria-label="Week navigation"><button class="arrow" id="prev" aria-label="Previous week">‹</button><button id="today">THIS WEEK</button><button class="arrow" id="next" aria-label="Next week">›</button></nav>
 </header>
+<nav class="app-tabs" aria-label="Gistar sections">
+ <button type="button" data-tab="planner" aria-selected="true">Weekplanner</button>
+ <button type="button" data-tab="lists" aria-selected="false">Lists</button>
+ <button type="button" data-tab="cashbook" aria-selected="false">Cashbook</button>
+</nav>
+<section id="plannerTab" class="tab-page">
 <section class="grid" id="desktop" aria-label="Weekly planner"><div class="corner"></div><div id="heads" style="display:contents"></div><div id="rows" style="display:contents"></div></section>
 <section class="mobile-days" id="mobile" aria-label="Weekly planner"></section>
 <section class="support-panels" aria-label="Shopping and macro reference">
@@ -222,6 +285,45 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
  <div class="macro-add-hint" id="macroAddHint">Choose whether the new entry is an ingredient with manually entered values or a meal whose values will be calculated from its ingredients.</div>
 </section>
 </section>
+</section>
+<section id="listsTab" class="tab-page" hidden aria-label="Personal lists">
+ <div class="page-head">
+  <div><div class="eyebrow">PERSONAL</div><h2 class="page-title">Lists</h2><p class="page-description">Create separate checklists, then swipe sideways between them. Each list has its own size and colour.</p></div>
+  <button class="tool primary-tool" id="createList" type="button">+ NEW LIST</button>
+ </div>
+ <div class="list-hint">SWIPE OR SCROLL SIDEWAYS TO MOVE BETWEEN LISTS</div>
+ <div class="list-rail" id="listRail" aria-label="Your lists"></div>
+ <div class="lists-empty" id="listsEmpty" hidden>No lists yet. Create your first list to get started.</div>
+</section>
+<section id="cashbookTab" class="tab-page" hidden aria-label="Cashbook">
+ <div class="page-head cashbook-head">
+  <div><div class="eyebrow">PERSONAL FINANCE</div><h2 class="page-title">Cashbook</h2><p class="page-description">Track income and expenses. Recurring yearly streams are converted to a monthly equivalent; one-time entries are kept separate.</p></div>
+  <div class="cashbook-head-tools"><label class="eyebrow" for="cashCurrency" style="margin:0">CURRENCY</label><select class="cash-currency" id="cashCurrency" aria-label="Cashbook currency"><option value="EUR">EUR €</option><option value="GBP">GBP £</option><option value="USD">USD $</option></select></div>
+ </div>
+ <div class="cash-summary" aria-live="polite">
+  <div class="cash-summary-card"><div class="cash-summary-label">Monthly income</div><div class="cash-summary-value" id="cashIncomeTotal">€0.00</div><small>Monthly equivalent of recurring income</small></div>
+  <div class="cash-summary-card"><div class="cash-summary-label">Monthly expenses</div><div class="cash-summary-value" id="cashExpenseTotal">€0.00</div><small>Monthly equivalent of recurring expenses</small></div>
+  <div class="cash-summary-card"><div class="cash-summary-label">Monthly balance</div><div class="cash-summary-value" id="cashBalanceTotal">€0.00</div><small>Recurring income minus expenses</small></div>
+  <div class="cash-summary-card"><div class="cash-summary-label">One-time net</div><div class="cash-summary-value" id="cashOneTimeTotal">€0.00</div><small>All one-time income minus expenses</small></div>
+ </div>
+ <form class="cashbook-form" id="cashbookForm">
+  <div class="cash-field wide"><label for="cashDescription">Description</label><input id="cashDescription" maxlength="100" placeholder="e.g. Salary, rent, phone bill" required></div>
+  <div class="cash-field"><label for="cashAmount">Amount</label><input id="cashAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required></div>
+  <div class="cash-field"><label for="cashType">Stream</label><select id="cashType"><option value="expense">Outgoing</option><option value="income">Incoming</option></select></div>
+  <div class="cash-field"><label for="cashFrequency">Frequency</label><select id="cashFrequency"><option value="Monthly">Monthly</option><option value="Yearly">Yearly</option><option value="One-time">One-time</option></select></div>
+  <div class="cash-field"><label for="cashPurpose">Purpose</label><input id="cashPurpose" list="cashPurposes" maxlength="40" placeholder="e.g. Groceries" required><datalist id="cashPurposes"><option value="Groceries"><option value="Leisure"><option value="Work"><option value="Housing"><option value="Transport"><option value="Bills"><option value="Health"><option value="Savings"><option value="Other"></datalist></div>
+  <div class="cash-field"><label for="cashDate">Date / start date</label><input id="cashDate" type="date" required></div>
+  <div class="cash-field wide"><label for="cashNotes">Notes (optional)</label><input id="cashNotes" maxlength="240" placeholder="Additional details"></div>
+  <div class="cash-form-actions"><button type="submit" id="cashSubmit">ADD CASH FLOW</button><button type="button" class="secondary" id="cashCancelEdit" hidden>Cancel editing</button></div>
+ </form>
+ <div class="cashbook-filters" aria-label="Filter cash flows">
+  <select id="cashFilterType" aria-label="Filter by stream"><option value="all">All streams</option><option value="income">Incoming</option><option value="expense">Outgoing</option></select>
+  <select id="cashFilterFrequency" aria-label="Filter by frequency"><option value="all">All frequencies</option><option value="Monthly">Monthly</option><option value="Yearly">Yearly</option><option value="One-time">One-time</option></select>
+  <select id="cashFilterPurpose" aria-label="Filter by purpose"><option value="all">All purposes</option></select>
+ </div>
+ <div class="cashbook-list" id="cashbookRows" aria-live="polite"></div>
+ <div class="cashbook-empty" id="cashbookEmpty" hidden>No cash flows yet. Add your first income or expense above.</div>
+</section>
 
 <footer class="bottom">
  <div><div class="status" id="status" aria-live="polite">Your entries are saved on this device.</div><div class="hint">PRIVATE · STORED LOCALLY IN THIS BROWSER</div></div>
@@ -267,6 +369,20 @@ let entries={};try{entries=JSON.parse(localStorage.getItem(storeKey)||'{}')||{};
 let groceries=[];try{const saved=JSON.parse(localStorage.getItem(groceryStoreKey)||'[]');if(Array.isArray(saved))groceries=saved.filter(x=>x&&typeof x.text==='string').map(x=>({id:String(x.id||makeId()),text:x.text,checked:!!x.checked}));}catch(e){groceries=[];}
 let macros=[];try{const saved=JSON.parse(localStorage.getItem(macroStoreKey)||'[]');if(Array.isArray(saved))macros=saved.filter(x=>x&&typeof x.name==='string').map(normalizeMacro);}catch(e){macros=[];}
 function makeId(){return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():'g'+Date.now().toString(36)+Math.random().toString(36).slice(2);}
+function normalizeList(value){
+ if(!value||typeof value!=='object')return null;
+ const color=typeof value.color==='string'&&/^#[0-9a-f]{6}$/i.test(value.color)?value.color:'#fff1c9';
+ const items=Array.isArray(value.items)?value.items.filter(x=>x&&typeof x.text==='string').map(x=>({id:String(x.id||makeId()),text:x.text.slice(0,180),checked:!!x.checked})):[];
+ return {id:String(value.id||makeId()),title:String(value.title||'Untitled list').slice(0,70),color,width:Math.min(560,Math.max(220,Number(value.width)||320)),height:Math.min(760,Math.max(260,Number(value.height)||440)),items};
+}
+function normalizeCashEntry(value){
+ if(!value||typeof value!=='object')return null;
+ const amount=Number(value.amount),type=value.type==='income'?'income':value.type==='expense'?'expense':null;
+ const frequency=['Yearly','Monthly','One-time'].includes(value.frequency)?value.frequency:null;
+ if(!type||!frequency||!Number.isFinite(amount)||amount<=0||typeof value.description!=='string')return null;
+ const date=/^\d{4}-\d{2}-\d{2}$/.test(String(value.date||''))?String(value.date):new Date().toISOString().slice(0,10);
+ return {id:String(value.id||makeId()),description:value.description.slice(0,100),amount,type,frequency,purpose:String(value.purpose||'Other').slice(0,40),date,notes:String(value.notes||'').slice(0,240)};
+}
 function normalizeComponents(value){
  if(!Array.isArray(value))return null;
  return value.filter(x=>x&&typeof x.macroId==='string'&&Number.isFinite(Number(x.quantity))&&Number(x.quantity)>0)
@@ -292,6 +408,11 @@ function sanitizeFoods(value){
 let foods={};try{foods=sanitizeFoods(JSON.parse(localStorage.getItem(foodStoreKey)||'{}'));}catch(e){foods={};}
 let weights={};try{const saved=JSON.parse(localStorage.getItem(weightStoreKey)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))weights=Object.fromEntries(Object.entries(saved).filter(([date,value])=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Number(value))&&Number(value)>0).map(([date,value])=>[date,String(value)]));}catch(e){weights={};}
 let weekStart=monday(new Date()),editing=null,recipeEditingId=null,recipeDraft=[],editingWeightDate=null;
+const listsStoreKey='weeknote.lists.v1',cashbookStoreKey='weeknote.cashbook.v1',cashCurrencyStoreKey='weeknote.cashbookCurrency.v1';
+let lists=[];try{const saved=JSON.parse(localStorage.getItem(listsStoreKey)||'[]');if(Array.isArray(saved))lists=saved.map(normalizeList).filter(Boolean);}catch(e){lists=[];}
+let cashbook=[];try{const saved=JSON.parse(localStorage.getItem(cashbookStoreKey)||'[]');if(Array.isArray(saved))cashbook=saved.map(normalizeCashEntry).filter(Boolean);}catch(e){cashbook=[];}
+let cashCurrency='EUR';try{const saved=localStorage.getItem(cashCurrencyStoreKey);if(['EUR','GBP','USD'].includes(saved))cashCurrency=saved;}catch(e){}
+let editingCashId=null;
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 function monday(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
@@ -316,6 +437,79 @@ function addGrocery(text){const value=text.trim();if(!value)return;groceries.pus
 function saveMacros(){try{localStorage.setItem(macroStoreKey,JSON.stringify(macros));$('status').textContent='Macro reference saved · '+fmt(new Date(),{hour:'2-digit',minute:'2-digit'});}catch(e){$('status').textContent='Could not save macro reference. Browser storage may be full.';}}
 function saveFoods(){try{localStorage.setItem(foodStoreKey,JSON.stringify(foods));}catch(e){$('status').textContent='Could not save meal selections. Browser storage may be full.';}}
 function saveWeights(){try{localStorage.setItem(weightStoreKey,JSON.stringify(weights));$('status').textContent='Weight saved on this device · '+fmt(new Date(),{hour:'2-digit',minute:'2-digit'});}catch(e){$('status').textContent='Could not save weight. Browser storage may be full.';}}
+function saveLists(){try{localStorage.setItem(listsStoreKey,JSON.stringify(lists));$('status').textContent='Lists saved on this device · '+fmt(new Date(),{hour:'2-digit',minute:'2-digit'});}catch(e){$('status').textContent='Could not save lists. Browser storage may be full.';}}
+function saveCashbook(){try{localStorage.setItem(cashbookStoreKey,JSON.stringify(cashbook));$('status').textContent='Cashbook saved on this device · '+fmt(new Date(),{hour:'2-digit',minute:'2-digit'});}catch(e){$('status').textContent='Could not save cashbook. Browser storage may be full.';}}
+function saveCashCurrency(){try{localStorage.setItem(cashCurrencyStoreKey,cashCurrency);}catch(e){}}
+function money(value){return new Intl.NumberFormat('en-GB',{style:'currency',currency:cashCurrency}).format(Number(value)||0);}
+function monthlyEquivalent(item){return item.frequency==='Yearly'?item.amount/12:item.frequency==='Monthly'?item.amount:0;}
+function renderCashbook(){
+ const income=cashbook.filter(x=>x.type==='income'&&x.frequency!=='One-time').reduce((s,x)=>s+monthlyEquivalent(x),0);
+ const expenses=cashbook.filter(x=>x.type==='expense'&&x.frequency!=='One-time').reduce((s,x)=>s+monthlyEquivalent(x),0);
+ const oneTime=cashbook.filter(x=>x.frequency==='One-time').reduce((s,x)=>s+(x.type==='income'?x.amount:-x.amount),0);
+ $('cashIncomeTotal').textContent=money(income);$('cashExpenseTotal').textContent=money(expenses);$('cashBalanceTotal').textContent=money(income-expenses);$('cashOneTimeTotal').textContent=money(oneTime);
+ $('cashCurrency').value=cashCurrency;
+ const purposeFilter=$('cashFilterPurpose'),previous=purposeFilter.value,purposes=[...new Set(cashbook.map(x=>x.purpose).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ purposeFilter.replaceChildren();const all=document.createElement('option');all.value='all';all.textContent='All purposes';purposeFilter.append(all);
+ purposes.forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=p;purposeFilter.append(o);});if(purposes.includes(previous))purposeFilter.value=previous;
+ const filtered=cashbook.filter(x=>($('cashFilterType').value==='all'||x.type===$('cashFilterType').value)&&($('cashFilterFrequency').value==='all'||x.frequency===$('cashFilterFrequency').value)&&(purposeFilter.value==='all'||x.purpose===purposeFilter.value)).slice().sort((a,b)=>b.date.localeCompare(a.date));
+ const rows=$('cashbookRows');rows.replaceChildren();
+ filtered.forEach(item=>{
+  const row=document.createElement('article');row.className='cash-entry';const main=document.createElement('div');main.className='cash-entry-main';
+  const name=document.createElement('div');name.className='cash-entry-name';name.textContent=item.description;
+  const meta=document.createElement('div');meta.className='cash-entry-meta';
+  [item.type==='income'?'INCOMING':'OUTGOING',item.frequency,item.purpose,new Date(item.date+'T12:00:00').toLocaleDateString('en-GB')].forEach(v=>{const s=document.createElement('span');s.textContent=v;meta.append(s);});main.append(name,meta);
+  if(item.notes){const n=document.createElement('div');n.className='cash-entry-notes';n.textContent=item.notes;main.append(n);}
+  const amount=document.createElement('div');amount.className='cash-entry-amount '+item.type;amount.textContent=(item.type==='income'?'+':'−')+money(item.amount);
+  const actions=document.createElement('div');actions.className='cash-entry-actions';
+  const edit=document.createElement('button');edit.type='button';edit.textContent='Edit';edit.dataset.editCash=item.id;
+  const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.dataset.removeCash=item.id;
+  actions.append(edit,remove);row.append(main,amount,actions);rows.append(row);
+ });$('cashbookEmpty').hidden=filtered.length>0;
+}
+function resetCashForm(){
+ $('cashbookForm').reset();$('cashDate').value=new Date().toISOString().slice(0,10);$('cashType').value='expense';$('cashFrequency').value='Monthly';
+ editingCashId=null;$('cashSubmit').textContent='ADD CASH FLOW';$('cashCancelEdit').hidden=true;
+}
+function startCashEdit(id){
+ const x=cashbook.find(item=>item.id===id);if(!x)return;editingCashId=id;
+ $('cashDescription').value=x.description;$('cashAmount').value=String(x.amount);$('cashType').value=x.type;$('cashFrequency').value=x.frequency;
+ $('cashPurpose').value=x.purpose;$('cashDate').value=x.date;$('cashNotes').value=x.notes;$('cashSubmit').textContent='SAVE CHANGES';$('cashCancelEdit').hidden=false;
+ $('cashDescription').focus();$('cashbookForm').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function renderLists(){
+ const rail=$('listRail');rail.replaceChildren();
+ lists.forEach(item=>{
+  const card=document.createElement('article');card.className='list-card';card.dataset.listId=item.id;card.style.setProperty('--list-width',item.width+'px');card.style.height=item.height+'px';card.style.backgroundColor=item.color;
+  const head=document.createElement('div');head.className='list-card-head';
+  const title=document.createElement('input');title.className='list-title-input';title.value=item.title;title.maxLength=70;title.setAttribute('aria-label','List title');title.dataset.listTitle=item.id;
+  const del=document.createElement('button');del.type='button';del.className='list-delete';del.textContent='×';del.dataset.deleteList=item.id;del.setAttribute('aria-label','Delete '+item.title);head.append(title,del);
+  const settings=document.createElement('details');settings.className='list-settings';const summary=document.createElement('summary');summary.textContent='Size & colour';settings.append(summary);
+  const controls=document.createElement('div');controls.className='list-size-controls';
+  const wl=document.createElement('label');wl.append(document.createTextNode('Width · '+item.width+' px'));
+  const w=document.createElement('input');w.type='range';w.min='220';w.max='560';w.step='10';w.value=String(item.width);w.dataset.listWidth=item.id;wl.append(w);
+  const hl=document.createElement('label');hl.append(document.createTextNode('Height · '+item.height+' px'));
+  const he=document.createElement('input');he.type='range';he.min='260';he.max='760';he.step='20';he.value=String(item.height);he.dataset.listHeight=item.id;hl.append(he);
+  const cl=document.createElement('label');cl.append(document.createTextNode('Background colour'));
+  const c=document.createElement('input');c.type='color';c.value=item.color;c.dataset.listColor=item.id;cl.append(c);controls.append(wl,hl,cl);settings.append(controls);
+  const form=document.createElement('form');form.className='list-item-add';form.dataset.addListItem=item.id;
+  const input=document.createElement('input');input.type='text';input.maxLength=180;input.placeholder='Add an item…';input.autocomplete='off';input.setAttribute('aria-label','Add item to '+item.title);
+  const add=document.createElement('button');add.type='submit';add.textContent='Add';form.append(input,add);
+  const ul=document.createElement('ul');ul.className='list-items';
+  item.items.forEach(entry=>{
+   const li=document.createElement('li');li.className='list-item'+(entry.checked?' done':'');
+   const cb=document.createElement('input');cb.type='checkbox';cb.checked=entry.checked;cb.dataset.listCheck=item.id+'|'+entry.id;cb.id='li-'+item.id+'-'+entry.id;
+   const label=document.createElement('label');label.htmlFor=cb.id;label.textContent=entry.text;
+   const rm=document.createElement('button');rm.type='button';rm.className='list-item-remove';rm.textContent='×';rm.dataset.removeListItem=item.id+'|'+entry.id;rm.setAttribute('aria-label','Remove '+entry.text);li.append(cb,label,rm);ul.append(li);
+  });
+  const foot=document.createElement('div');foot.className='list-card-foot';const clear=document.createElement('button');clear.type='button';clear.className='list-clear';clear.textContent='Clear completed';clear.dataset.clearList=item.id;clear.hidden=!item.items.some(x=>x.checked);foot.append(clear);
+  card.append(head,settings,form,ul,foot);rail.append(card);
+ });$('listsEmpty').hidden=lists.length>0;
+}
+function activateTab(tab){
+ const pages={planner:'plannerTab',lists:'listsTab',cashbook:'cashbookTab'};
+ Object.entries(pages).forEach(([name,id])=>{$(id).hidden=name!==tab;document.querySelector('[data-tab="'+name+'"]').setAttribute('aria-selected',name===tab?'true':'false');});
+ $('weekHeader').hidden=tab!=='planner';if(tab==='lists')renderLists();if(tab==='cashbook')renderCashbook();
+}
 function makeWeightButton(date){
  const value=weights[date],button=document.createElement('button');button.type='button';button.className='weight-trigger'+(value?' has-weight':'');button.dataset.weightDate=date;
  button.textContent=value?Number(value).toLocaleString('en-GB',{maximumFractionDigits:2})+' kg':'+ kg';
@@ -546,19 +740,23 @@ $('entryText').addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==
 document.addEventListener('click',e=>{const cell=e.target.closest('.cell[data-date]');if(cell)openEditor(cell.dataset.date,cell.dataset.cat);});
 document.addEventListener('keydown',e=>{const cell=e.target.closest&&e.target.closest('.cell[data-date]');if(cell&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openEditor(cell.dataset.date,cell.dataset.cat);}});
 $('export').addEventListener('click',()=>{
- const blob=new Blob([JSON.stringify({app:'Gistar',version:6,exported:new Date().toISOString(),entries,groceries,macros,foods,weights},null,2)],{type:'application/json'});
+ const blob=new Blob([JSON.stringify({app:'Gistar',version:7,exported:new Date().toISOString(),entries,groceries,macros,foods,weights,lists,cashbook,cashCurrency},null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='gistar-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 $('import').addEventListener('click',()=>$('file').click());
 $('file').addEventListener('change',async e=>{
  const f=e.target.files[0];if(!f)return;
  try{const data=JSON.parse(await f.text()),incoming=data.entries||data;if(!incoming||typeof incoming!=='object'||Array.isArray(incoming))throw new Error('Invalid backup');
-  if(!confirm('Import this backup? It will replace the meal, training and grocery entries currently saved in this browser.'))return;
+  if(!confirm('Import this backup? It will replace the planner, grocery, list and cashbook data currently saved in this browser.'))return;
   entries=incoming;saveData();
   if(Array.isArray(data.groceries)){groceries=data.groceries.filter(x=>x&&typeof x.text==='string').map(x=>({id:String(x.id||makeId()),text:x.text,checked:!!x.checked}));saveGroceries();renderGroceries();}
   if(Array.isArray(data.macros)){macros=data.macros.filter(x=>x&&typeof x.name==='string').map(normalizeMacro);saveMacros();renderMacros();}
   foods=sanitizeFoods(data.foods||{});saveFoods();
   weights={};if(data.weights&&typeof data.weights==='object'&&!Array.isArray(data.weights))weights=Object.fromEntries(Object.entries(data.weights).filter(([date,value])=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Number(value))&&Number(value)>0).map(([date,value])=>[date,String(value)]));saveWeights();
+  if(Array.isArray(data.lists)){lists=data.lists.map(normalizeList).filter(Boolean);saveLists();renderLists();}
+  if(Array.isArray(data.cashbook)){cashbook=data.cashbook.map(normalizeCashEntry).filter(Boolean);saveCashbook();renderCashbook();}
+  if(['EUR','GBP','USD'].includes(data.cashCurrency)){cashCurrency=data.cashCurrency;saveCashCurrency();renderCashbook();}
+
   render();$('status').textContent='Backup imported successfully.';
  }catch(err){alert('That file does not look like a valid Gistar backup.');}finally{e.target.value='';}
 });
@@ -651,7 +849,50 @@ $('recipeBasic').addEventListener('click',()=>{
  const item=macros.find(x=>x.id===recipeEditingId);if(!item)return;
  item.components=null;saveMacros();renderMacros();refreshCalorieCells();$('recipeEditor').close();recipeEditingId=null;recipeDraft=[];
 });
-render();renderGroceries();renderMacros();updateMacroCreationType();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+$('createList').addEventListener('click',()=>{
+ lists.push(normalizeList({id:makeId(),title:'New list',color:'#fff1c9',width:320,height:440,items:[]}));saveLists();renderLists();
+ const rail=$('listRail');rail.scrollTo({left:rail.scrollWidth,behavior:'smooth'});
+});
+$('listRail').addEventListener('submit',e=>{
+ const form=e.target.closest('form[data-add-list-item]');if(!form)return;e.preventDefault();
+ const list=lists.find(x=>x.id===form.dataset.addListItem),input=form.querySelector('input');if(!list||!input.value.trim())return;
+ list.items.push({id:makeId(),text:input.value.trim(),checked:false});saveLists();renderLists();
+ const card=$('listRail').querySelector('[data-list-id="'+list.id+'"]');if(card)card.querySelector('form input').focus();
+});
+$('listRail').addEventListener('input',e=>{
+ const title=e.target.closest('input[data-list-title]');if(title){const list=lists.find(x=>x.id===title.dataset.listTitle);if(list){list.title=title.value.slice(0,70);saveLists();}return;}
+ const slider=e.target.closest('input[data-list-width],input[data-list-height]');if(!slider)return;
+ const list=lists.find(x=>x.id===(slider.dataset.listWidth||slider.dataset.listHeight));if(!list)return;
+ const card=slider.closest('.list-card'),label=slider.parentElement;
+ if(slider.dataset.listWidth){list.width=Number(slider.value);card.style.setProperty('--list-width',list.width+'px');label.firstChild.textContent='Width · '+list.width+' px';}
+ else{list.height=Number(slider.value);card.style.height=list.height+'px';label.firstChild.textContent='Height · '+list.height+' px';}saveLists();
+});
+$('listRail').addEventListener('change',e=>{
+ const cb=e.target.closest('input[data-list-check]');if(cb){const [lid,iid]=cb.dataset.listCheck.split('|'),list=lists.find(x=>x.id===lid),item=list&&list.items.find(x=>x.id===iid);if(item){item.checked=cb.checked;saveLists();cb.closest('.list-item').classList.toggle('done',item.checked);const clear=cb.closest('.list-card').querySelector('[data-clear-list]');if(clear)clear.hidden=!list.items.some(x=>x.checked);}return;}
+ const color=e.target.closest('input[data-list-color]');if(color){const list=lists.find(x=>x.id===color.dataset.listColor);if(list){list.color=color.value;color.closest('.list-card').style.backgroundColor=list.color;saveLists();}}
+});
+$('listRail').addEventListener('click',e=>{
+ const rm=e.target.closest('button[data-remove-list-item]');if(rm){const [lid,iid]=rm.dataset.removeListItem.split('|'),list=lists.find(x=>x.id===lid);if(list){list.items=list.items.filter(x=>x.id!==iid);saveLists();renderLists();}return;}
+ const clear=e.target.closest('button[data-clear-list]');if(clear){const list=lists.find(x=>x.id===clear.dataset.clearList);if(list){list.items=list.items.filter(x=>!x.checked);saveLists();renderLists();}return;}
+ const del=e.target.closest('button[data-delete-list]');if(del){const list=lists.find(x=>x.id===del.dataset.deleteList);if(list&&confirm('Delete the list "'+list.title+'"?')){lists=lists.filter(x=>x.id!==list.id);saveLists();renderLists();}}
+});
+$('cashbookForm').addEventListener('submit',e=>{
+ e.preventDefault();const amount=Number($('cashAmount').value),description=$('cashDescription').value.trim(),purpose=$('cashPurpose').value.trim();if(!description||!purpose||!Number.isFinite(amount)||amount<=0)return;
+ const item=normalizeCashEntry({id:editingCashId||makeId(),description,amount,type:$('cashType').value,frequency:$('cashFrequency').value,purpose,date:$('cashDate').value,notes:$('cashNotes').value.trim()});if(!item)return;
+ if(editingCashId){const index=cashbook.findIndex(x=>x.id===editingCashId);if(index>=0)cashbook[index]=item;else cashbook.push(item);}else cashbook.push(item);
+ saveCashbook();renderCashbook();resetCashForm();
+});
+$('cashCancelEdit').addEventListener('click',resetCashForm);
+$('cashCurrency').addEventListener('change',e=>{cashCurrency=['EUR','GBP','USD'].includes(e.target.value)?e.target.value:'EUR';saveCashCurrency();renderCashbook();});
+['cashFilterType','cashFilterFrequency','cashFilterPurpose'].forEach(id=>$(id).addEventListener('change',renderCashbook));
+$('cashbookRows').addEventListener('click',e=>{
+ const edit=e.target.closest('button[data-edit-cash]');if(edit){startCashEdit(edit.dataset.editCash);return;}
+ const rm=e.target.closest('button[data-remove-cash]');if(rm){const item=cashbook.find(x=>x.id===rm.dataset.removeCash);if(item&&confirm('Remove "'+item.description+'" from the cashbook?')){cashbook=cashbook.filter(x=>x.id!==item.id);saveCashbook();renderCashbook();if(editingCashId===item.id)resetCashForm();}}
+});
+$('cashDate').value=new Date().toISOString().slice(0,10);
+document.querySelector('.app-tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)activateTab(b.dataset.tab);});
+render();renderGroceries();renderMacros();updateMacroCreationType();renderLists();renderCashbook();resetCashForm();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script>
 </body></html>

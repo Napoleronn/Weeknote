@@ -131,6 +131,7 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 [hidden]{display:none!important}
 
 
+.top{margin-bottom:30px}
 .app-tabs{display:flex;gap:4px;align-items:center;border-bottom:1px solid var(--line);margin:0 0 30px;overflow-x:auto}
 .app-tabs button{flex:0 0 auto;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:transparent;color:var(--muted);padding:13px 18px 12px;font:11px Arial,sans-serif;letter-spacing:.13em;text-transform:uppercase;cursor:pointer}
 .app-tabs button:hover{color:var(--ink)}.app-tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent);font-weight:700}
@@ -467,7 +468,7 @@ function renderCashbook(){
  });$('cashbookEmpty').hidden=filtered.length>0;
 }
 function resetCashForm(){
- $('cashbookForm').reset();$('cashDate').value=new Date().toISOString().slice(0,10);$('cashType').value='expense';$('cashFrequency').value='Monthly';
+ $('cashbookForm').reset();$('cashDate').value=key(new Date());$('cashType').value='expense';$('cashFrequency').value='Monthly';
  editingCashId=null;$('cashSubmit').textContent='ADD CASH FLOW';$('cashCancelEdit').hidden=true;
 }
 function startCashEdit(id){
@@ -747,7 +748,7 @@ $('import').addEventListener('click',()=>$('file').click());
 $('file').addEventListener('change',async e=>{
  const f=e.target.files[0];if(!f)return;
  try{const data=JSON.parse(await f.text()),incoming=data.entries||data;if(!incoming||typeof incoming!=='object'||Array.isArray(incoming))throw new Error('Invalid backup');
-  if(!confirm('Import this backup? It will replace the planner, grocery, list and cashbook data currently saved in this browser.'))return;
+  if(!confirm('Import this backup? It will replace planner and grocery data, plus any lists or cashbook data included in the backup.'))return;
   entries=incoming;saveData();
   if(Array.isArray(data.groceries)){groceries=data.groceries.filter(x=>x&&typeof x.text==='string').map(x=>({id:String(x.id||makeId()),text:x.text,checked:!!x.checked}));saveGroceries();renderGroceries();}
   if(Array.isArray(data.macros)){macros=data.macros.filter(x=>x&&typeof x.name==='string').map(normalizeMacro);saveMacros();renderMacros();}

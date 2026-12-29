@@ -662,6 +662,39 @@ function matchesSavedMacros(text){
  const source=String(text||''),occupied=[];let total=0,count=0;const quantities=[];
  const candidates=macros.filter(item=>item.name&&item.name.trim()&&macroTotals(item.id).kcal>=0&&(Array.isArray(item.components)||item.kcal!==''))
   .slice().sort((a,b)=>b.name.trim().length-a.name.trim().length);
+ const normalizeMatchText=value=>String(value||'').normalize('NFKC').replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim().toLocaleLowerCase();
+ function addMatch(item,occupiedStart,occupiedEnd,amount){
+  if(occupied.some(([left,right])=>occupiedStart<right&&occupiedEnd>left))return;
+  occupied.push([occupiedStart,occupiedEnd]);
+  const nutrition=macroTotals(item.id);
+  if(!Array.isArray(item.components)){
+   const basis=Number(item.grams)>0?Number(item.grams):100;
+   const usedGrams=amount&&Number.isFinite(amount)&&amount>0?amount:basis;
+   total+=nutrition.kcal*(usedGrams/basis);
+   quantities.push({name:item.name,grams:usedGrams});
+  }else total+=nutrition.kcal;
+  count++;
+ }
+ // First match complete lines, which is the clearest and most reliable format
+ // for the weekly planner (for example: "Banaan 100 g").
+ let offset=0;
+ source.split('\n').forEach(line=>{
+  const leading=(line.match(/^\s*/)||[''])[0].length;
+  const trailing=(line.match(/\s*$/)||[''])[0].length;
+  let body=line.slice(leading,line.length-trailing);
+  let amount=null;
+  const suffix=body.match(/\s*(?:\(\s*)?(\d+(?:[.,]\d+)?)\s*g(?:rams?)?\s*\)?$/i);
+  if(suffix){amount=Number(suffix[1].replace(',','.'));body=body.slice(0,-suffix[0].length).trimEnd();}
+  else{
+   const prefix=body.match(/^(\d+(?:[.,]\d+)?)\s*g(?:rams?)?\s+/i);
+   if(prefix){amount=Number(prefix[1].replace(',','.'));body=body.slice(prefix[0].length);}
+  }
+  const normalized=normalizeMatchText(body);
+  const item=candidates.find(candidate=>normalizeMatchText(candidate.name)===normalized);
+  if(item&&body)addMatch(item,offset+leading,offset+line.length-trailing,amount);
+  offset+=line.length+1;
+ });
+ // Keep support for ingredient names embedded in longer lines or prose.
  candidates.forEach(item=>{
   const phrase=escapeMacroName(item.name.trim());
   const pattern=new RegExp('(^|[^\\p{L}\\p{N}])('+phrase+')(?=$|[^\\p{L}\\p{N}])','giu');
@@ -676,18 +709,7 @@ function matchesSavedMacros(text){
    const amount=explicit?Number(explicit[1].replace(',','.')):null;
    const occupiedStart=prefix?match.index+match[1].length-prefix[0].length:start;
    const occupiedEnd=end+(suffix?suffix[0].length:0);
-   const overlaps=occupied.some(([left,right])=>occupiedStart<right&&occupiedEnd>left);
-   if(!overlaps){
-    occupied.push([occupiedStart,occupiedEnd]);
-    const nutrition=macroTotals(item.id);
-    if(!Array.isArray(item.components)){
-     const basis=Number(item.grams)>0?Number(item.grams):100;
-     const usedGrams=amount&&Number.isFinite(amount)&&amount>0?amount:basis;
-     total+=nutrition.kcal*(usedGrams/basis);
-     quantities.push({name:item.name,grams:usedGrams});
-    }else total+=nutrition.kcal;
-    count++;
-   }
+   addMatch(item,occupiedStart,occupiedEnd,amount);
   }
  });
  return {total,count,quantities};

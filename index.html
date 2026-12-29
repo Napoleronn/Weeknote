@@ -686,8 +686,14 @@ function matchesSavedMacros(text){
   const suffix=body.match(/\s*(?:\(\s*)?(\d+(?:[.,]\d+)?)\s*g(?:rams?)?\s*\)?$/i);
   if(suffix){amount=Number(suffix[1].replace(',','.'));body=body.slice(0,-suffix[0].length).trimEnd();}
   else{
-   const prefix=body.match(/^(\d+(?:[.,]\d+)?)\s*g(?:rams?)?\s+/i);
-   if(prefix){amount=Number(prefix[1].replace(',','.'));body=body.slice(prefix[0].length);}
+   const bareSuffix=body.match(/\s+(\d+(?:[.,]\d+)?)$/);
+   const bareName=bareSuffix?body.slice(0,-bareSuffix[0].length).trimEnd():'';
+   const bareMatch=bareName&&candidates.find(candidate=>normalizeMatchText(candidate.name)===normalizeMatchText(bareName));
+   if(bareMatch){amount=Number(bareSuffix[1].replace(',','.'));body=bareName;}
+   else{
+    const prefix=body.match(/^(\d+(?:[.,]\d+)?)\s*g(?:rams?)?\s+/i);
+    if(prefix){amount=Number(prefix[1].replace(',','.'));body=body.slice(prefix[0].length);}
+   }
   }
   const normalized=normalizeMatchText(body);
   const item=candidates.find(candidate=>normalizeMatchText(candidate.name)===normalized);

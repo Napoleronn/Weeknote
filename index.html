@@ -60,10 +60,10 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 .macro-title{font:400 clamp(30px,3vw,44px)/1 Georgia,serif;letter-spacing:-.035em;margin:0}
 .macro-note{font-size:12px;color:var(--muted);margin:-10px 0 15px;line-height:1.45}
 .macro-table-wrap{width:100%;overflow-x:auto}
-.macro-table{width:100%;min-width:560px;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.macro-table{width:100%;min-width:600px;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
 .macro-table th{text-align:left;color:var(--muted);font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:400;padding:9px 5px;border-bottom:1px solid var(--line)}
 .macro-table td{padding:5px;border-bottom:1px solid var(--line)}
-.macro-table input{width:100%;min-width:0;border:1px solid transparent;border-radius:2px;background:transparent;color:var(--ink);font:13px Arial,sans-serif;padding:8px 5px;outline:none}
+.macro-table input,.macro-table select{width:100%;min-width:0;border:1px solid transparent;border-radius:2px;background:transparent;color:var(--ink);font:13px Arial,sans-serif;padding:8px 5px;outline:none}
 .macro-table input:focus{background:#fffefa;border-color:var(--line)}
 .macro-table td:not(:first-child) input{text-align:right}
 .macro-table td.macro-kcal-cell{white-space:nowrap}
@@ -84,7 +84,7 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 .macro-group summary span:first-of-type{margin-right:auto}
 .macro-count{font-size:10px;letter-spacing:.06em;color:var(--muted)}
 .macro-table-wrap{width:100%;overflow-x:auto;padding-bottom:4px}
-.macro-table{width:100%;min-width:560px;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.macro-table{width:100%;min-width:600px;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
 .macro-table th{text-align:left;color:var(--muted);font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:400;padding:9px 5px;border-bottom:1px solid var(--line)}
 .macro-table td{padding:5px;border-bottom:1px solid var(--line);vertical-align:middle}
 .macro-table tr:last-child td{border-bottom:0}
@@ -138,7 +138,7 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 .macro-reference-list a{color:var(--accent);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
 @media(max-width:520px){.recipe-link-add{grid-template-columns:1fr}.recipe-link-add button{min-height:36px}}
 
-.macro-add{display:grid;grid-template-columns:minmax(95px,1fr) minmax(105px,1.4fr) repeat(5,minmax(48px,.7fr)) auto;gap:5px;margin-top:14px}
+.macro-add{display:grid;grid-template-columns:minmax(95px,1fr) minmax(105px,1.4fr) minmax(80px,.8fr) repeat(5,minmax(48px,.7fr)) auto;gap:5px;margin-top:14px}
 .macro-add input,.macro-add select{width:100%;min-width:0;border:1px solid var(--line);background:#fffefa;border-radius:2px;padding:10px 6px;font:12px Arial,sans-serif;color:var(--ink);outline:none}
 .macro-add input:focus,.macro-add select:focus{border-color:#9c9a91}
 .macro-add button{border:1px solid var(--ink);background:var(--ink);color:#fff;padding:0 12px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
@@ -278,13 +278,13 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
  <div class="macro-head">
   <div><div class="eyebrow">REFERENCE</div><h2 class="macro-title">Meals &amp; Ingredients</h2></div>
  </div>
- <p class="macro-note">For each ingredient, enter the grams that its nutrition values refer to (for example, 100 g). In a weekly meal cell, write the ingredient with an amount, such as “Magere kwark 500 g”; calories are scaled automatically.</p>
+ <p class="macro-note">Set each ingredient's nutrition basis to grams or units. In weekly meal cells, add amounts such as “Magere kwark 500 g” or “Coffee 2 units”; calories are scaled automatically.</p>
  <div class="macro-groups" id="macroGroups">
   <details class="macro-group" id="ingredientGroup">
    <summary><span>Ingredients</span><span class="macro-count" id="ingredientCount">0</span></summary>
    <div class="macro-table-wrap">
     <table class="macro-table">
-     <thead><tr><th>Ingredient</th><th>Basis (g)</th><th>kcal</th><th>Protein (g)</th><th>Carbs (g)</th><th>Fat (g)</th><th></th></tr></thead>
+     <thead><tr><th>Ingredient</th><th>Basis</th><th>Unit</th><th>kcal</th><th>Protein (g)</th><th>Carbs (g)</th><th>Fat (g)</th><th></th></tr></thead>
      <tbody id="ingredientRows"></tbody>
     </table>
     <div class="macro-list-empty" id="ingredientEmpty">No ingredients saved yet.</div>
@@ -307,7 +307,8 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
    <option value="meal">Meal</option>
   </select>
   <input id="macroName" type="text" maxlength="80" placeholder="Ingredient name" aria-label="Ingredient or meal name" required>
-  <input class="macro-value-input" id="macroGrams" type="number" min="0.01" step="any" value="100" placeholder="Basis g" aria-label="Nutrition basis in grams">
+  <select class="macro-value-input" id="macroBasisUnit" aria-label="Nutrition basis unit"><option value="g">Grams</option><option value="unit">Units</option></select>
+<input class="macro-value-input" id="macroGrams" type="number" min="0.01" step="any" value="100" placeholder="Basis amount" aria-label="Nutrition basis amount">
   <input class="macro-value-input" id="macroKcal" type="number" min="0" step="any" placeholder="kcal" aria-label="Calories in kilocalories">
   <input class="macro-value-input" id="macroProtein" type="number" min="0" step="any" placeholder="Protein" aria-label="Protein in grams">
   <input class="macro-value-input" id="macroCarbs" type="number" min="0" step="any" placeholder="Carbs" aria-label="Carbohydrates in grams">
@@ -365,7 +366,7 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 <dialog id="editor"><form method="dialog" class="editbox">
  <h2 class="edit-title" id="editTitle">Breakfast</h2><div class="edit-sub" id="editSub">Monday</div>
  <textarea id="entryText" placeholder="Write your meal or training here…" aria-label="Entry text"></textarea>
- <p class="edit-help" id="mealEntryHelp" hidden>For saved ingredients, add the amount in grams after the name (e.g. Magere kwark 500 g). You can also write 500 g Magere kwark. GISTR scales the calories and shows the grams in this week cell.</p>
+ <p class="edit-help" id="mealEntryHelp" hidden>For saved ingredients, add the amount after the name (e.g. Magere kwark 500 g or Coffee 2 units). GISTR scales calories using the ingredient's saved gram or unit basis.</p>
  <p class="edit-help" id="entryHelp" hidden>For automatic totals, enter calorie amounts separated by a plus sign (e.g. 100 + 200) or put each amount on a new line. The total will appear in the weekly planner.</p>
  <div class="dialog-actions"><button type="button" class="delete" id="clear">Clear entry</button><button type="button" id="cancel">Cancel</button><button type="button" class="save" id="save">Save</button></div>
 </form></dialog>
@@ -443,8 +444,9 @@ function normalizeReferenceLinks(value){
  });
 }
 function normalizeMacro(x){
- return {id:String(x.id||makeId()),name:String(x.name||''),grams:String(x.grams??'100'),kcal:String(x.kcal??''),protein:String(x.protein??''),carbs:String(x.carbs??''),fat:String(x.fat??''),components:normalizeComponents(x.components),links:normalizeReferenceLinks(x.links)};
+ return {id:String(x.id||makeId()),name:String(x.name||''),grams:String(x.grams??'100'),basisUnit:x.basisUnit==='unit'?'unit':'g',kcal:String(x.kcal??''),protein:String(x.protein??''),carbs:String(x.carbs??''),fat:String(x.fat??''),components:normalizeComponents(x.components),links:normalizeReferenceLinks(x.links)};
 }
+
 function sanitizeFoods(value){
  const output={};if(!value||typeof value!=='object'||Array.isArray(value))return output;
  Object.entries(value).forEach(([date,day])=>{
@@ -657,7 +659,7 @@ function escapeMacroName(value){
  return value.split('').map(char=>specials.includes(char)?'\\'+char:char).join('').replace(/\s+/g,'\\s+');
 }
 function matchesSavedMacros(text){
- const source=String(text||''),occupied=[];let total=0,count=0;const quantities=[];
+ const source=String(text||''),occupied=[];let total=0,count=0;
  const candidates=macros.filter(item=>item.name&&item.name.trim()&&macroTotals(item.id).kcal>=0&&(Array.isArray(item.components)||item.kcal!==''))
   .slice().sort((a,b)=>b.name.trim().length-a.name.trim().length);
  const normalizeMatchText=value=>String(value||'').normalize('NFKC').replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim().toLocaleLowerCase();
@@ -667,38 +669,48 @@ function matchesSavedMacros(text){
   const nutrition=macroTotals(item.id);
   if(!Array.isArray(item.components)){
    const basis=Number(item.grams)>0?Number(item.grams):100;
-   const usedGrams=amount&&Number.isFinite(amount)&&amount>0?amount:basis;
-   total+=nutrition.kcal*(usedGrams/basis);
-   quantities.push({name:item.name,grams:usedGrams});
+   const usedAmount=amount&&Number.isFinite(amount)&&amount>0?amount:basis;
+   total+=nutrition.kcal*(usedAmount/basis);
   }else total+=nutrition.kcal;
   count++;
  }
- // First match complete lines, which is the clearest and most reliable format
- // for the weekly planner (for example: "Banaan 100 g").
+ // Match complete lines first, including entries such as "Coffee 2 units".
  let offset=0;
  source.split('\n').forEach(line=>{
   const leading=(line.match(/^\s*/)||[''])[0].length;
   const trailing=(line.match(/\s*$/)||[''])[0].length;
   let body=line.slice(leading,line.length-trailing);
-  let amount=null;
-  const suffix=body.match(/\s*(?:\(\s*)?(\d+(?:[.,]\d+)?)\s*g(?:rams?)?\s*\)?$/i);
-  if(suffix){amount=Number(suffix[1].replace(',','.'));body=body.slice(0,-suffix[0].length).trimEnd();}
-  else{
+  let amount=null,explicitUnit=null;
+  const suffix=body.match(/\s*(?:\(\s*)?(\d+(?:[.,]\d+)?)\s*(g(?:rams?)?|units?)\s*\)?$/i);
+  if(suffix){
+   amount=Number(suffix[1].replace(',','.'));
+   explicitUnit=/^g/i.test(suffix[2])?'g':'unit';
+   body=body.slice(0,-suffix[0].length).trimEnd();
+  }else{
    const bareSuffix=body.match(/\s+(\d+(?:[.,]\d+)?)$/);
    const bareName=bareSuffix?body.slice(0,-bareSuffix[0].length).trimEnd():'';
    const bareMatch=bareName&&candidates.find(candidate=>normalizeMatchText(candidate.name)===normalizeMatchText(bareName));
    if(bareMatch){amount=Number(bareSuffix[1].replace(',','.'));body=bareName;}
    else{
-    const prefix=body.match(/^(\d+(?:[.,]\d+)?)\s*g(?:rams?)?\s+/i);
-    if(prefix){amount=Number(prefix[1].replace(',','.'));body=body.slice(prefix[0].length);}
+    const prefix=body.match(/^(\d+(?:[.,]\d+)?)\s*(g(?:rams?)?|units?)\s+/i);
+    if(prefix){
+     amount=Number(prefix[1].replace(',','.'));
+     explicitUnit=/^g/i.test(prefix[2])?'g':'unit';
+     body=body.slice(prefix[0].length);
+    }
    }
   }
   const normalized=normalizeMatchText(body);
   const item=candidates.find(candidate=>normalizeMatchText(candidate.name)===normalized);
-  if(item&&body)addMatch(item,offset+leading,offset+line.length-trailing,amount);
+  if(item&&body){
+   const expectedUnit=item.basisUnit==='unit'?'unit':'g';
+   const lineStart=offset+leading,lineEnd=offset+line.length-trailing;
+   if(!explicitUnit||explicitUnit===expectedUnit)addMatch(item,lineStart,lineEnd,amount);
+   else occupied.push([lineStart,lineEnd]);
+  }
   offset+=line.length+1;
  });
- // Keep support for ingredient names embedded in longer lines or prose.
+ // Also support ingredient names embedded in longer lines or prose.
  candidates.forEach(item=>{
   const phrase=escapeMacroName(item.name.trim());
   const pattern=new RegExp('(^|[^\\p{L}\\p{N}])('+phrase+')(?=$|[^\\p{L}\\p{N}])','giu');
@@ -706,18 +718,22 @@ function matchesSavedMacros(text){
   while((match=pattern.exec(source))!==null){
    const start=match.index+match[1].length,end=start+match[2].length;
    const after=source.slice(end);
-   const suffix=after.match(/^\s*(?:\(\s*)?(\d+(?:[.,]\d+)?)\s*g(?:rams?)?\s*\)?/i);
+   const suffix=after.match(/^\s*(?:\(\s*)?(\d+(?:[.,]\d+)?)\s*(g(?:rams?)?|units?)\s*\)?/i);
    const before=source.slice(0,match.index+match[1].length);
-   const prefix=before.match(/(\d+(?:[.,]\d+)?)\s*g(?:rams?)?\s*$/i);
+   const prefix=before.match(/(\d+(?:[.,]\d+)?)\s*(g(?:rams?)?|units?)\s*$/i);
    const explicit=suffix||prefix;
+   const explicitUnit=explicit?(/^g/i.test(explicit[2])?'g':'unit'):null;
+   const expectedUnit=item.basisUnit==='unit'?'unit':'g';
    const amount=explicit?Number(explicit[1].replace(',','.')):null;
    const occupiedStart=prefix?match.index+match[1].length-prefix[0].length:start;
    const occupiedEnd=end+(suffix?suffix[0].length:0);
+   if(explicitUnit&&explicitUnit!==expectedUnit){occupied.push([occupiedStart,occupiedEnd]);continue;}
    addMatch(item,occupiedStart,occupiedEnd,amount);
   }
  });
- return {total,count,quantities};
+ return {total,count};
 }
+
 function foodCalories(date){
  const cats=['Breakfast','Lunch','Dinner','Snacks'];
  const typed=cats.reduce((sum,cat)=>sum+matchesSavedMacros((entries[date]||{})[cat]).total,0);
@@ -732,12 +748,19 @@ function foodCount(date){
 }
 const expandedMeals=new Set();
 function makeMacroInput(item,field,label,isRecipe){
- const input=document.createElement('input'),type=field==='name'?'text':'number';
- input.type=type;input.value=field==='name'?item.name:(isRecipe?formatMacroValue(macroTotals(item.id)[field]):item[field]);
+ const isUnitSelect=field==='basisUnit';
+ const input=document.createElement(isUnitSelect?'select':'input'),type=field==='name'?'text':'number';
+ if(isUnitSelect){
+  [['g','g'],['unit','units']].forEach(([value,text])=>{const option=document.createElement('option');option.value=value;option.textContent=text;input.append(option);});
+  input.value=item.basisUnit==='unit'?'unit':'g';
+ }else{
+  input.type=type;input.value=field==='name'?item.name:(isRecipe?formatMacroValue(macroTotals(item.id)[field]):item[field]);
+ }
  input.dataset.macroId=item.id;input.dataset.macroField=field;input.setAttribute('aria-label',item.name+' — '+label);
  if(type==='number'){input.min='0';input.step='any';input.inputMode='decimal';if(isRecipe){input.readOnly=true;input.title='Calculated from ingredients';}}
  return input;
 }
+
 function makeMacroValueCell(value,warningId=null){
  const td=document.createElement('td');td.textContent=formatMacroValue(value);
  if(warningId)appendEnergyWarning(td,warningId);
@@ -748,7 +771,7 @@ function renderIngredientRows(){
  body.replaceChildren();$('ingredientCount').textContent=String(items.length);$('ingredientEmpty').hidden=items.length>0;
  items.forEach(item=>{
   const row=document.createElement('tr');
-  [['name','Food name'],['grams','Basis grams'],['kcal','Calories'],['protein','Protein'],['carbs','Carbohydrates'],['fat','Fat']].forEach(([field,label])=>{
+  [['name','Food name'],['grams','Basis amount'],['basisUnit','Basis unit'],['kcal','Calories'],['protein','Protein'],['carbs','Carbohydrates'],['fat','Fat']].forEach(([field,label])=>{
    const td=document.createElement('td');if(field==='kcal')td.className='macro-kcal-cell';
    td.append(makeMacroInput(item,field,label,false));if(field==='kcal')appendEnergyWarning(td,item.id);row.append(td);
   });
@@ -939,14 +962,22 @@ function updateMacroCreationType(){
  $('macroName').placeholder=isMeal?'Meal name':'Ingredient name';
  $('macroName').setAttribute('aria-label',isMeal?'Meal name':'Ingredient name');
  $('macroSubmit').textContent=isMeal?'Add meal':'Add ingredient';
- $('macroAddHint').textContent=isMeal?'The meal will be created in the Meals list. You can add its ingredients immediately afterwards.':'Enter calories and macros for the gram basis shown (usually 100 g). In weekly meals, add an amount like “500 g” after the ingredient name to scale its calories.';
+ $('macroGrams').placeholder=$('macroBasisUnit').value==='unit'?'Basis units':'Basis g';
+ $('macroGrams').setAttribute('aria-label',$('macroBasisUnit').value==='unit'?'Nutrition basis in units':'Nutrition basis in grams');
+ $('macroAddHint').textContent=isMeal?'The meal will be created in the Meals list. You can add its ingredients immediately afterwards.':'Enter nutrition values for the basis amount shown. Use grams (usually 100 g) or units (usually 1 unit). In weekly cells, write e.g. “Magere kwark 500 g” or “Coffee 2 units”.';
 }
+
+
 $('macroType').addEventListener('change',updateMacroCreationType);
+$('macroBasisUnit').addEventListener('change',()=>{
+ $('macroGrams').value=$('macroBasisUnit').value==='unit'?'1':'100';
+ updateMacroCreationType();
+});
 $('macroForm').addEventListener('submit',e=>{
  e.preventDefault();const name=$('macroName').value.trim();if(!name)return;
  const isMeal=$('macroType').value==='meal',id=makeId();
- macros.push({id,name,grams:isMeal?'100':String(Number($('macroGrams').value)>0?Number($('macroGrams').value):100),kcal:isMeal?'':$('macroKcal').value,protein:isMeal?'':$('macroProtein').value,carbs:isMeal?'':$('macroCarbs').value,fat:isMeal?'':$('macroFat').value,components:isMeal?[]:null});
- saveMacros();renderMacros();refreshCalorieCells();$('macroForm').reset();$('macroType').value='ingredient';updateMacroCreationType();$('macroName').focus();
+ macros.push({id,name,grams:isMeal?'100':String(Number($('macroGrams').value)>0?Number($('macroGrams').value):($('macroBasisUnit').value==='unit'?1:100)),basisUnit:isMeal?'g':($('macroBasisUnit').value==='unit'?'unit':'g'),kcal:isMeal?'':$('macroKcal').value,protein:isMeal?'':$('macroProtein').value,carbs:isMeal?'':$('macroCarbs').value,fat:isMeal?'':$('macroFat').value,components:isMeal?[]:null});
+ saveMacros();renderMacros();refreshCalorieCells();$('macroForm').reset();$('macroType').value='ingredient';$('macroBasisUnit').value='g';$('macroGrams').value='100';updateMacroCreationType();$('macroName').focus();
  if(isMeal){
   $('mealGroup').open=true;openRecipeEditor(id);
  }else $('ingredientGroup').open=true;
@@ -958,6 +989,13 @@ $('macroGroups').addEventListener('input',e=>{
  item[input.dataset.macroField]=input.value;saveMacros();if(!Array.isArray(item.components))renderMealRows();refreshIngredientEnergyWarning(item.id);refreshMacroValues();refreshCalorieCells();
 });
 $('macroGroups').addEventListener('change',e=>{
+ const unitSelect=e.target.closest('select[data-macro-id][data-macro-field="basisUnit"]');
+ if(unitSelect){
+  const item=macros.find(x=>x.id===unitSelect.dataset.macroId);if(!item)return;
+  item.basisUnit=unitSelect.value==='unit'?'unit':'g';
+  item.grams=item.basisUnit==='unit'?'1':'100';
+  saveMacros();renderMacros();refreshCalorieCells();return;
+ }
  const input=e.target.closest('input[data-macro-id][data-macro-field="name"]');if(!input)return;
  renderMacros();
 });
@@ -981,7 +1019,7 @@ function renderRecipeEditor(){
  recipeDraft.forEach((component,index)=>{
   const item=macros.find(x=>x.id===component.macroId);if(!item)return;
   const row=document.createElement('li'),name=document.createElement('span'),quantity=document.createElement('small'),remove=document.createElement('button');
-  name.textContent=item.name;quantity.textContent='× '+formatMacroValue(component.quantity);
+  name.textContent=item.name;quantity.textContent='× '+formatMacroValue(component.quantity)+(item.basisUnit==='unit'?' '+(component.quantity===1?'unit':'units'):'');
   remove.type='button';remove.className='recipe-remove';remove.textContent='×';remove.dataset.removeRecipeIndex=String(index);remove.setAttribute('aria-label','Remove '+item.name);
   row.append(name,quantity,remove);list.append(row);
  });

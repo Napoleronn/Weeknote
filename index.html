@@ -770,7 +770,7 @@ function makeMacroValueCell(value,warningId=null){
  return td;
 }
 function renderIngredientRows(){
- const body=$('ingredientRows'),items=macros.filter(item=>!Array.isArray(item.components));
+ const body=$('ingredientRows'),items=macros.filter(item=>!Array.isArray(item.components)).slice().sort((a,b)=>a.name.localeCompare(b.name,'en',{sensitivity:'base',numeric:true}));
  body.replaceChildren();$('ingredientCount').textContent=String(items.length);$('ingredientEmpty').hidden=items.length>0;
  items.forEach(item=>{
   const row=document.createElement('tr');
@@ -785,7 +785,7 @@ function renderIngredientRows(){
  });
 }
 function renderMealRows(){
- const body=$('mealRows'),items=macros.filter(item=>Array.isArray(item.components));
+ const body=$('mealRows'),items=macros.filter(item=>Array.isArray(item.components)).slice().sort((a,b)=>a.name.localeCompare(b.name,'en',{sensitivity:'base',numeric:true}));
  body.replaceChildren();$('mealCount').textContent=String(items.length);$('mealEmpty').hidden=items.length>0;
  items.forEach(item=>{
   const row=document.createElement('tr');row.className='macro-meal-row';

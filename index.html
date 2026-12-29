@@ -671,7 +671,10 @@ function matchesSavedMacros(text){
    const basis=Number(item.grams)>0?Number(item.grams):100;
    const usedAmount=amount&&Number.isFinite(amount)&&amount>0?amount:basis;
    total+=nutrition.kcal*(usedAmount/basis);
-  }else total+=nutrition.kcal;
+  }else{
+   const portions=amount&&Number.isFinite(amount)&&amount>0?amount:1;
+   total+=nutrition.kcal*portions;
+  }
   count++;
  }
  // Match complete lines first, including entries such as "Coffee 2 units".
@@ -703,7 +706,7 @@ function matchesSavedMacros(text){
   const normalized=normalizeMatchText(body);
   const item=candidates.find(candidate=>normalizeMatchText(candidate.name)===normalized);
   if(item&&body){
-   const expectedUnit=item.basisUnit==='unit'?'unit':'g';
+   const expectedUnit=Array.isArray(item.components)||item.basisUnit==='unit'?'unit':'g';
    const lineStart=offset+leading,lineEnd=offset+line.length-trailing;
    if(!explicitUnit||explicitUnit===expectedUnit)addMatch(item,lineStart,lineEnd,amount);
    else occupied.push([lineStart,lineEnd]);
@@ -723,7 +726,7 @@ function matchesSavedMacros(text){
    const prefix=before.match(/(\d+(?:[.,]\d+)?)\s*(g(?:rams?)?|units?)\s*$/i);
    const explicit=suffix||prefix;
    const explicitUnit=explicit?(/^g/i.test(explicit[2])?'g':'unit'):null;
-   const expectedUnit=item.basisUnit==='unit'?'unit':'g';
+   const expectedUnit=Array.isArray(item.components)||item.basisUnit==='unit'?'unit':'g';
    const amount=explicit?Number(explicit[1].replace(',','.')):null;
    const occupiedStart=prefix?match.index+match[1].length-prefix[0].length:start;
    const occupiedEnd=end+(suffix?suffix[0].length:0);

@@ -150,8 +150,6 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 .calorie-total{color:var(--ink);font-size:14px;font-weight:700;white-space:nowrap;margin-left:auto}
 .calorie-total small{font-size:9px;color:var(--muted);font-weight:400}
 .meal-cell-text{white-space:pre-wrap;overflow-wrap:anywhere}
-.gram-indicators{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
-.gram-indicator{display:inline-flex;align-items:center;padding:2px 6px;border-radius:9px;background:#e9eee9;color:#42685b;font-size:10px;line-height:1.35;font-weight:600;letter-spacing:.01em}
 
 .edit-help{font-size:12px;color:var(--muted);line-height:1.45;margin:0 0 12px}
 [hidden]{display:none!important}
@@ -842,17 +840,8 @@ function renderCellContent(dateCell){
   dateCell.classList.toggle('placeholder',!v&&!hasMeals);return;
  }
  if(['Breakfast','Lunch','Dinner','Snacks'].includes(cat)&&v){
-  const matched=matchesSavedMacros(v);
   dateCell.replaceChildren();
   const content=document.createElement('div');content.className='meal-cell-text';content.textContent=v;dateCell.append(content);
-  if(matched.quantities.length){
-   const indicators=document.createElement('div');indicators.className='gram-indicators';
-   matched.quantities.forEach(item=>{
-    const chip=document.createElement('span');chip.className='gram-indicator';
-    chip.textContent=item.name+' · '+formatMacroValue(item.grams)+' g';indicators.append(chip);
-   });
-   dateCell.append(indicators);
-  }
   dateCell.classList.remove('placeholder');return;
  }
  dateCell.textContent=v||'—';

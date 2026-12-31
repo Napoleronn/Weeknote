@@ -199,6 +199,23 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 .cashbook-switch{display:flex;gap:4px;align-items:center;margin:0 0 22px;border-bottom:1px solid var(--line)}
 .cashbook-switch button{border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:transparent;color:var(--muted);padding:11px 16px;font:11px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
 .cashbook-switch button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--accent);font-weight:700}
+.media-tracker{margin:0 0 42px;padding:24px 0 0;border-top:1px solid var(--line)}
+.media-section-head{margin-bottom:18px}.media-section-title,.notes-list-heading h3{font:400 27px/1.1 Georgia,serif;margin:0}.media-section-note,.notes-list-heading p{font-size:12px;color:var(--muted);line-height:1.45;margin:7px 0 0}
+.media-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.media-card{border:1px solid var(--line);background:#fffefa;padding:17px;min-width:0}
+.media-card-title{font:400 23px Georgia,serif;margin:0 0 15px}
+.media-buckets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.media-bucket{min-width:0;border-top:1px solid var(--line);padding-top:10px}
+.media-bucket-title{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 9px}
+.media-add-form{display:flex;gap:5px;margin-bottom:8px}.media-add-form input{flex:1;min-width:0;width:100%;border:1px solid var(--line);background:var(--paper);padding:9px 8px;font:12px Arial,sans-serif;color:var(--ink)}
+.media-add-form button{border:1px solid var(--ink);background:var(--ink);color:#fff;padding:0 10px;font-size:10px;text-transform:uppercase;cursor:pointer}
+.media-items{list-style:none;padding:0;margin:0}.media-item{display:flex;align-items:center;gap:5px;border-bottom:1px solid #e8e6e0;padding:5px 0;min-width:0}
+.media-item input{flex:1;min-width:0;border:1px solid transparent;background:transparent;padding:5px 2px;color:var(--ink);font:13px Arial,sans-serif;outline:none}
+.media-item input:focus{border-bottom-color:var(--line);background:var(--paper)}
+.media-item button{flex:0 0 auto;border:0;background:transparent;color:var(--muted);font-size:11px;padding:5px;cursor:pointer}
+.media-item button:hover{color:var(--ink)}.media-item .media-remove{font-size:17px;color:#9b5148}
+.media-empty{font:italic 12px Georgia,serif;color:#aaa69e;padding:5px 1px}
+.notes-list-heading{margin:0 0 15px;padding-top:4px}
 .debt-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
 .debt-form{grid-template-columns:repeat(4,minmax(0,1fr))}
 .debt-form .wide{grid-column:span 2}
@@ -244,6 +261,7 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
  .cashbook-switch button{padding:11px 12px;font-size:10px}
 }
 @media(max-width:760px){
+ .media-sections{grid-template-columns:1fr}.media-buckets{grid-template-columns:repeat(2,minmax(0,1fr))}.media-card{padding:14px}
  .support-panels{grid-template-columns:1fr;gap:34px;margin-top:38px;padding-top:24px}
  .grocery-head,.macro-head{align-items:center;margin-bottom:17px}
  .grocery-title,.macro-title{font-size:34px}
@@ -280,7 +298,7 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 </header>
 <nav class="app-tabs" aria-label="GISTR sections">
  <button type="button" data-tab="planner" aria-selected="true">Weekplanner</button>
- <button type="button" data-tab="lists" aria-selected="false">Lists</button>
+ <button type="button" data-tab="lists" aria-selected="false">Notes</button>
  <button type="button" data-tab="cashbook" aria-selected="false">Cashbook</button>
 </nav>
 <section id="plannerTab" class="tab-page">
@@ -344,11 +362,16 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 </section>
 </section>
 </section>
-<section id="listsTab" class="tab-page" hidden aria-label="Personal lists">
+<section id="listsTab" class="tab-page" hidden aria-label="Notes">
  <div class="page-head">
-  <div><div class="eyebrow">PERSONAL</div><h2 class="page-title">Lists</h2><p class="page-description">Create separate checklists, then swipe sideways between them. Each list has its own size and colour.</p></div>
+  <div><div class="eyebrow">PERSONAL</div><h2 class="page-title">Notes</h2><p class="page-description">Keep track of movies and books, alongside your own flexible notes and checklists.</p></div>
   <button class="tool primary-tool" id="createList" type="button">+ NEW LIST</button>
  </div>
+ <section class="media-tracker" aria-label="Movies and books">
+  <div class="media-section-head"><h3 class="media-section-title">Movies &amp; Books</h3><p class="media-section-note">Keep separate lists of what you have watched or read and what you want to get to.</p></div>
+  <div class="media-sections" id="mediaSections"></div>
+ </section>
+ <div class="notes-list-heading"><h3>Your lists</h3><p>Use these flexible notes and checklists for anything else.</p></div>
  <div class="list-hint">EDIT ITEMS DIRECTLY · DRAG ITEM GRIPS TO REORDER · DRAG LIST GRIPS TO MOVE LISTS</div>
  <div class="list-rail" id="listRail" aria-label="Your lists"></div>
  <div class="lists-empty" id="listsEmpty" hidden>No lists yet. Create your first list to get started.</div>
@@ -476,6 +499,11 @@ function normalizeList(value){
  const items=Array.isArray(value.items)?value.items.filter(x=>x&&typeof x.text==='string').map(x=>({id:String(x.id||makeId()),text:x.text.slice(0,180),checked:!!x.checked})):[];
  return {id:String(value.id||makeId()),title:String(value.title||'Untitled list').slice(0,70),color,width:Math.min(760,Math.max(220,Number(value.width)||320)),height:Math.min(900,Math.max(260,Number(value.height)||440)),items};
 }
+function normalizeMedia(value){
+ const cleanBucket=items=>Array.isArray(items)?items.filter(item=>item&&typeof item==='object'&&typeof (item.title??item.text)==='string'&&(item.title??item.text).trim()).map(item=>({id:String(item.id||makeId()),title:String(item.title??item.text).trim().slice(0,180)})):[];
+ return {movies:{watched:cleanBucket(value&&value.movies&&value.movies.watched),want:cleanBucket(value&&value.movies&&value.movies.want)},
+  books:{read:cleanBucket(value&&value.books&&value.books.read),want:cleanBucket(value&&value.books&&value.books.want)}};
+}
 function normalizeCashEntry(value){
  if(!value||typeof value!=='object')return null;
  const amount=Number(value.amount),type=value.type==='income'?'income':value.type==='expense'?'expense':null;
@@ -534,8 +562,9 @@ function sanitizeFoods(value){
 let foods={};try{foods=sanitizeFoods(JSON.parse(localStorage.getItem(foodStoreKey)||'{}'));}catch(e){foods={};}
 let weights={};try{const saved=JSON.parse(localStorage.getItem(weightStoreKey)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))weights=Object.fromEntries(Object.entries(saved).filter(([date,value])=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Number(value))&&Number(value)>0).map(([date,value])=>[date,String(value)]));}catch(e){weights={};}
 let weekStart=monday(new Date()),editing=null,recipeEditingId=null,recipeDraft=[],recipeLinksDraft=[],editingWeightDate=null;
-const listsStoreKey='weeknote.lists.v1',cashbookStoreKey='weeknote.cashbook.v1',cashCurrencyStoreKey='weeknote.cashbookCurrency.v1';
+const listsStoreKey='weeknote.lists.v1',cashbookStoreKey='weeknote.cashbook.v1',cashCurrencyStoreKey='weeknote.cashbookCurrency.v1',mediaStoreKey='weeknote.media.v1';
 let lists=[];try{const saved=JSON.parse(localStorage.getItem(listsStoreKey)||'[]');if(Array.isArray(saved))lists=saved.map(normalizeList).filter(Boolean);}catch(e){lists=[];}
+let media={movies:{watched:[],want:[]},books:{read:[],want:[]}};try{media=normalizeMedia(JSON.parse(localStorage.getItem(mediaStoreKey)||'{}'));}catch(e){media=normalizeMedia({});}
 let cashbook=[];try{const saved=JSON.parse(localStorage.getItem(cashbookStoreKey)||'[]');if(Array.isArray(saved))cashbook=saved.map(normalizeCashEntry).filter(Boolean);}catch(e){cashbook=[];}
 let cashCurrency='EUR';try{const saved=localStorage.getItem(cashCurrencyStoreKey);if(['EUR','GBP','USD'].includes(saved))cashCurrency=saved;}catch(e){}
 let editingCashId=null;
@@ -568,6 +597,7 @@ function saveMacros(){try{localStorage.setItem(macroStoreKey,JSON.stringify(macr
 function saveFoods(){try{localStorage.setItem(foodStoreKey,JSON.stringify(foods));}catch(e){$('status').textContent='Could not save meal selections. Browser storage may be full.';}}
 function saveWeights(){try{localStorage.setItem(weightStoreKey,JSON.stringify(weights));$('status').textContent='Weight saved on this device · '+fmt(new Date(),{hour:'2-digit',minute:'2-digit'});}catch(e){$('status').textContent='Could not save weight. Browser storage may be full.';}}
 function saveLists(){try{localStorage.setItem(listsStoreKey,JSON.stringify(lists));$('status').textContent='Lists saved on this device · '+fmt(new Date(),{hour:'2-digit',minute:'2-digit'});}catch(e){$('status').textContent='Could not save lists. Browser storage may be full.';}}
+function saveMedia(){try{localStorage.setItem(mediaStoreKey,JSON.stringify(media));$('status').textContent='Movies and books saved on this device · '+fmt(new Date(),{hour:'2-digit',minute:'2-digit'});}catch(e){$('status').textContent='Could not save movies and books. Browser storage may be full.';}}
 function saveCashbook(){try{localStorage.setItem(cashbookStoreKey,JSON.stringify(cashbook));$('status').textContent='Cashbook saved on this device · '+fmt(new Date(),{hour:'2-digit',minute:'2-digit'});}catch(e){$('status').textContent='Could not save cashbook. Browser storage may be full.';}}
 function saveDebts(){try{localStorage.setItem(debtStoreKey,JSON.stringify(debts));$('status').textContent='Debts saved on this device · '+fmt(new Date(),{hour:'2-digit',minute:'2-digit'});}catch(e){$('status').textContent='Could not save debts. Browser storage may be full.';}}
 
@@ -702,6 +732,36 @@ function updateListCardGrid(card,item){
  card.style.setProperty('--list-col-span',String(colSpan));
  card.style.setProperty('--list-row-span',String(rowSpan));
 }
+function renderMedia(){
+ const root=$('mediaSections');root.replaceChildren();
+ const definitions=[
+  {key:'movies',title:'Movies',doneKey:'watched',doneLabel:'Watched',wantLabel:'Want to watch',moveDone:'Mark watched',moveWant:'Move to watchlist'},
+  {key:'books',title:'Books',doneKey:'read',doneLabel:'Read',wantLabel:'Want to read',moveDone:'Mark read',moveWant:'Move to reading list'}
+ ];
+ definitions.forEach(def=>{
+  const card=document.createElement('section');card.className='media-card';
+  const heading=document.createElement('h4');heading.className='media-card-title';heading.textContent=def.title;card.append(heading);
+  const buckets=document.createElement('div');buckets.className='media-buckets';
+  [{key:def.doneKey,label:def.doneLabel},{key:'want',label:def.wantLabel}].forEach(bucket=>{
+   const section=document.createElement('section');section.className='media-bucket';
+   const title=document.createElement('h5');title.className='media-bucket-title';title.textContent=bucket.label;section.append(title);
+   const form=document.createElement('form');form.className='media-add-form';form.dataset.mediaAdd=def.key+'|'+bucket.key;
+   const input=document.createElement('input');input.type='text';input.maxLength=180;input.placeholder='Add a title…';input.setAttribute('aria-label','Add '+def.title.toLowerCase()+' to '+bucket.label.toLowerCase());
+   const add=document.createElement('button');add.type='submit';add.textContent='Add';form.append(input,add);section.append(form);
+   const items=document.createElement('ul');items.className='media-items';
+   media[def.key][bucket.key].forEach(item=>{
+    const row=document.createElement('li');row.className='media-item';
+    const name=document.createElement('input');name.type='text';name.value=item.title;name.maxLength=180;name.dataset.mediaTitle=def.key+'|'+bucket.key+'|'+item.id;name.setAttribute('aria-label','Edit '+item.title);
+    const move=document.createElement('button');move.type='button';move.textContent=bucket.key==='want'?def.moveDone:def.moveWant;move.dataset.mediaMove=def.key+'|'+bucket.key+'|'+item.id;move.title=move.textContent;
+    const remove=document.createElement('button');remove.type='button';remove.className='media-remove';remove.textContent='×';remove.dataset.mediaRemove=def.key+'|'+bucket.key+'|'+item.id;remove.setAttribute('aria-label','Remove '+item.title);
+    row.append(name,move,remove);items.append(row);
+   });
+   const empty=document.createElement('div');empty.className='media-empty';empty.textContent=bucket.key==='want'?'Nothing on this list yet.':'No entries yet.';empty.hidden=media[def.key][bucket.key].length>0;
+   section.append(items,empty);buckets.append(section);
+  });
+  card.append(buckets);root.append(card);
+ });
+}
 function renderLists(){
  const rail=$('listRail');rail.replaceChildren();
  lists.forEach(item=>{
@@ -742,7 +802,7 @@ function renderLists(){
 function activateTab(tab){
  const pages={planner:'plannerTab',lists:'listsTab',cashbook:'cashbookTab'};
  Object.entries(pages).forEach(([name,id])=>{$(id).hidden=name!==tab;document.querySelector('[data-tab="'+name+'"]').setAttribute('aria-selected',name===tab?'true':'false');});
- $('weekHeader').hidden=tab!=='planner';if(tab==='lists')renderLists();if(tab==='cashbook')renderCashbook();
+ $('weekHeader').hidden=tab!=='planner';if(tab==='lists'){renderMedia();renderLists();}if(tab==='cashbook')renderCashbook();
 }
 function makeWeightButton(date){
  const value=weights[date],button=document.createElement('button');button.type='button';button.className='weight-trigger'+(value?' has-weight':'');button.dataset.weightDate=date;
@@ -1092,7 +1152,7 @@ $('entryText').addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==
 document.addEventListener('click',e=>{const cell=e.target.closest('.cell[data-date]');if(cell)openEditor(cell.dataset.date,cell.dataset.cat);});
 document.addEventListener('keydown',e=>{const cell=e.target.closest&&e.target.closest('.cell[data-date]');if(cell&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openEditor(cell.dataset.date,cell.dataset.cat);}});
 $('export').addEventListener('click',()=>{
- const blob=new Blob([JSON.stringify({app:'GISTR',version:9,exported:new Date().toISOString(),entries,groceries,macros,foods,weights,lists,cashbook,debts,cashCurrency},null,2)],{type:'application/json'});
+ const blob=new Blob([JSON.stringify({app:'GISTR',version:10,exported:new Date().toISOString(),entries,groceries,macros,foods,weights,lists,media,cashbook,debts,cashCurrency},null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='gistr-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 $('import').addEventListener('click',()=>$('file').click());
@@ -1106,6 +1166,7 @@ $('file').addEventListener('change',async e=>{
   foods=sanitizeFoods(data.foods||{});saveFoods();
   weights={};if(data.weights&&typeof data.weights==='object'&&!Array.isArray(data.weights))weights=Object.fromEntries(Object.entries(data.weights).filter(([date,value])=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Number(value))&&Number(value)>0).map(([date,value])=>[date,String(value)]));saveWeights();
   if(Array.isArray(data.lists)){lists=data.lists.map(normalizeList).filter(Boolean);saveLists();renderLists();}
+  if(data.media&&typeof data.media==='object'){media=normalizeMedia(data.media);saveMedia();renderMedia();}
   if(Array.isArray(data.cashbook)){cashbook=data.cashbook.map(normalizeCashEntry).filter(Boolean);saveCashbook();renderCashbook();}
   if(Array.isArray(data.debts)){debts=data.debts.map(normalizeDebt).filter(Boolean);saveDebts();renderDebts();}
 
@@ -1246,6 +1307,32 @@ $('recipeBasic').addEventListener('click',()=>{
 
 
 let listDragState=null,listResizeState=null,listItemDragState=null;
+$('mediaSections').addEventListener('submit',e=>{
+ const form=e.target.closest('form[data-media-add]');if(!form)return;e.preventDefault();
+ const [type,bucket]=form.dataset.mediaAdd.split('|'),input=form.querySelector('input'),title=input.value.trim();
+ if(!['movies','books'].includes(type)||!['watched','read','want'].includes(bucket)||!title)return;
+ media[type][bucket].push({id:makeId(),title:title.slice(0,180)});saveMedia();renderMedia();
+ const target=$('mediaSections').querySelector('form[data-media-add="'+type+'|'+bucket+'"] input');if(target)target.focus();
+});
+$('mediaSections').addEventListener('input',e=>{
+ const input=e.target.closest('input[data-media-title]');if(!input)return;
+ const [type,bucket,id]=input.dataset.mediaTitle.split('|'),item=media[type]&&media[type][bucket]&&media[type][bucket].find(x=>x.id===id);
+ if(item){item.title=input.value.slice(0,180);saveMedia();}
+});
+$('mediaSections').addEventListener('click',e=>{
+ const move=e.target.closest('button[data-media-move]');
+ if(move){
+  const [type,bucket,id]=move.dataset.mediaMove.split('|');if(!media[type]||!media[type][bucket])return;
+  const itemIndex=media[type][bucket].findIndex(x=>x.id===id);if(itemIndex<0)return;
+  const item=media[type][bucket].splice(itemIndex,1)[0],destination=bucket==='want'?(type==='movies'?'watched':'read'):'want';
+  media[type][destination].push(item);saveMedia();renderMedia();return;
+ }
+ const remove=e.target.closest('button[data-media-remove]');
+ if(remove){
+  const [type,bucket,id]=remove.dataset.mediaRemove.split('|');if(!media[type]||!media[type][bucket])return;
+  media[type][bucket]=media[type][bucket].filter(x=>x.id!==id);saveMedia();renderMedia();
+ }
+});
 $('listRail').addEventListener('pointerdown',e=>{
  const itemGrip=e.target.closest('[data-drag-list-item]');
  if(itemGrip){
@@ -1434,7 +1521,7 @@ $('cashbookRows').addEventListener('click',e=>{
 });
 $('cashDate').value=new Date().toISOString().slice(0,10);$('debtDate').value=new Date().toISOString().slice(0,10);
 document.querySelector('.app-tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)activateTab(b.dataset.tab);});
-render();renderGroceries();renderMacros();updateMacroCreationType();renderLists();renderCashbook();resetCashForm();renderDebts();resetDebtForm();setCashbookView('flows');if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();renderGroceries();renderMacros();updateMacroCreationType();renderMedia();renderLists();renderCashbook();resetCashForm();renderDebts();resetDebtForm();setCashbookView('flows');if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script>
 </body></html>

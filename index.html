@@ -196,6 +196,17 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 .list-card-foot{display:flex;justify-content:flex-end;min-height:18px}.list-clear{border:0;background:transparent;color:#555;font-size:10px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;padding:3px}
 .lists-empty{font:italic 17px Georgia,serif;color:var(--muted);padding:25px 2px}
 .cashbook-head-tools{display:flex;align-items:center;gap:10px}.cash-currency{border:1px solid var(--line);background:#fffefa;padding:9px 10px;color:var(--ink);font:12px Arial,sans-serif}
+.cashbook-switch{display:flex;gap:4px;align-items:center;margin:0 0 22px;border-bottom:1px solid var(--line)}
+.cashbook-switch button{border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:transparent;color:var(--muted);padding:11px 16px;font:11px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.cashbook-switch button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--accent);font-weight:700}
+.debt-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+.debt-form{grid-template-columns:repeat(4,minmax(0,1fr))}
+.debt-form .wide{grid-column:span 2}
+.debt-interest-help{grid-column:1/-1;font-size:11px;color:var(--muted);line-height:1.4;margin:-2px 0 0}
+.debt-entry-status{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.debt-entry-status.open{color:#9b5148}.debt-entry-status.settled{color:var(--accent)}
+.debt-entry-balance{font-size:11px;color:var(--muted);margin-top:5px}
+.debt-empty{font:italic 16px Georgia,serif;color:var(--muted);padding:20px 2px}
 .cash-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 30px}
 .cash-summary-card{border:1px solid var(--line);padding:17px 18px;min-width:0;background:#fffefa}
 .cash-summary-label{font-size:10px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-bottom:12px}
@@ -225,6 +236,12 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
  .cash-field.wide{grid-column:1/-1}.cash-form-actions{flex-wrap:wrap}.cash-entry{grid-template-columns:minmax(0,1fr) auto;gap:10px}
  .cash-entry-main{grid-column:1}.cash-entry-amount{grid-column:2;grid-row:1;font-size:18px}
  .cash-entry-actions{grid-column:1/-1;justify-content:flex-end}.cashbook-filters select{flex:1;min-width:120px}
+}
+@media(max-width:760px){
+ .debt-form{grid-template-columns:repeat(2,minmax(0,1fr));padding:13px;gap:9px}
+ .debt-form .wide,.debt-interest-help{grid-column:1/-1}
+ .debt-summary{grid-template-columns:1fr}
+ .cashbook-switch button{padding:11px 12px;font-size:10px}
 }
 @media(max-width:760px){
  .support-panels{grid-template-columns:1fr;gap:34px;margin-top:38px;padding-top:24px}
@@ -338,9 +355,14 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 </section>
 <section id="cashbookTab" class="tab-page" hidden aria-label="Cashbook">
  <div class="page-head cashbook-head">
-  <div><div class="eyebrow">PERSONAL FINANCE</div><h2 class="page-title">Cashbook</h2><p class="page-description">Track income and expenses. Recurring yearly streams are converted to a monthly equivalent; one-time entries are kept separate.</p></div>
+  <div><div class="eyebrow">PERSONAL FINANCE</div><h2 class="page-title">Cashbook</h2><p class="page-description">Track income, expenses and open debts in one place.</p></div>
   <div class="cashbook-head-tools"><label class="eyebrow" for="cashCurrency" style="margin:0">CURRENCY</label><select class="cash-currency" id="cashCurrency" aria-label="Cashbook currency"><option value="EUR">EUR €</option><option value="GBP">GBP £</option><option value="USD">USD $</option></select></div>
  </div>
+ <div class="cashbook-switch" role="group" aria-label="Cashbook view">
+  <button type="button" id="cashFlowsView" aria-pressed="true">Income &amp; expenses</button>
+  <button type="button" id="cashDebtsView" aria-pressed="false">Open debts</button>
+ </div>
+ <section id="cashFlowsPanel" aria-label="Income and expenses">
  <div class="cash-summary" aria-live="polite">
   <div class="cash-summary-card"><div class="cash-summary-label">Monthly income</div><div class="cash-summary-value" id="cashIncomeTotal">€0.00</div><small>Monthly equivalent of recurring income</small></div>
   <div class="cash-summary-card"><div class="cash-summary-label">Monthly expenses</div><div class="cash-summary-value" id="cashExpenseTotal">€0.00</div><small>Monthly equivalent of recurring expenses</small></div>
@@ -364,6 +386,33 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
  </div>
  <div class="cashbook-list" id="cashbookRows" aria-live="polite"></div>
  <div class="cashbook-empty" id="cashbookEmpty" hidden>No cash flows yet. Add your first income or expense above.</div>
+ </section>
+ <section id="cashDebtsPanel" hidden aria-label="Open debts">
+  <div class="cash-summary debt-summary" aria-live="polite">
+   <div class="cash-summary-card"><div class="cash-summary-label">I owe</div><div class="cash-summary-value" id="debtOweTotal">€0.00</div><small id="debtOweCount">0 open debts</small></div>
+   <div class="cash-summary-card"><div class="cash-summary-label">Owed to me</div><div class="cash-summary-value" id="debtOwedTotal">€0.00</div><small id="debtOwedCount">0 open debts</small></div>
+   <div class="cash-summary-card"><div class="cash-summary-label">Net position</div><div class="cash-summary-value" id="debtNetTotal">€0.00</div><small>Owed to me minus what I owe</small></div>
+  </div>
+  <form class="cashbook-form debt-form" id="debtForm">
+   <div class="cash-field"><label for="debtDirection">Direction</label><select id="debtDirection"><option value="owe">I owe them</option><option value="owed">They owe me</option></select></div>
+   <div class="cash-field"><label for="debtCounterparty">Person / organisation</label><input id="debtCounterparty" maxlength="80" placeholder="Who is involved?" required></div>
+   <div class="cash-field wide"><label for="debtDescription">Description</label><input id="debtDescription" maxlength="100" placeholder="What is the debt for?" required></div>
+   <div class="cash-field"><label for="debtAmount">Principal amount</label><input id="debtAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required></div>
+   <div class="cash-field"><label for="debtDate">Debt / interest start date</label><input id="debtDate" type="date" required></div>
+   <div class="cash-field"><label for="debtDueDate">Due date (optional)</label><input id="debtDueDate" type="date"></div>
+   <div class="cash-field"><label for="debtInterestRate">Interest rate (%)</label><input id="debtInterestRate" type="number" min="0" max="1000" step="any" value="0" placeholder="0"></div>
+   <div class="cash-field"><label for="debtInterestPeriod">Interest per</label><select id="debtInterestPeriod"><option value="daily">Day</option><option value="weekly">Week</option><option value="monthly" selected>Month</option><option value="yearly">Year</option></select></div>
+   <div class="cash-field wide"><label for="debtNotes">Notes (optional)</label><input id="debtNotes" maxlength="240" placeholder="Additional details"></div>
+   <p class="debt-interest-help">Interest compounds over the selected period, starting on the debt date. The balance updates automatically; marking the debt as settled stops further interest.</p>
+   <div class="cash-form-actions"><button type="submit" id="debtSubmit">ADD DEBT</button><button type="button" class="secondary" id="debtCancelEdit" hidden>Cancel editing</button></div>
+  </form>
+  <div class="cashbook-filters" aria-label="Filter debts">
+   <select id="debtFilterStatus" aria-label="Filter debt status"><option value="open">Open debts</option><option value="all">All debts</option><option value="settled">Settled debts</option></select>
+   <select id="debtFilterDirection" aria-label="Filter debt direction"><option value="all">Both directions</option><option value="owe">I owe them</option><option value="owed">They owe me</option></select>
+  </div>
+  <div class="cashbook-list" id="debtRows" aria-live="polite"></div>
+  <div class="debt-empty" id="debtEmpty" hidden>No debts here yet. Add a debt above to keep track of it.</div>
+ </section>
 </section>
 
 <footer class="bottom">
@@ -436,6 +485,19 @@ function normalizeCashEntry(value){
  const date=/^\d{4}-\d{2}-\d{2}$/.test(String(value.date||''))?String(value.date):new Date().toISOString().slice(0,10);
  return {id:String(value.id||makeId()),description:value.description.slice(0,100),amount,type,frequency,purpose:String(value.purpose||'Other').slice(0,40),date,notes:String(value.notes||'').slice(0,240)};
 }
+function normalizeDebt(value){
+ if(!value||typeof value!=='object')return null;
+ const amount=Number(value.amount),direction=value.direction==='owed'?'owed':value.direction==='owe'?'owe':null;
+ const interestRate=Number(value.interestRate);
+ if(!direction||!Number.isFinite(amount)||amount<=0||typeof value.description!=='string'||typeof value.counterparty!=='string')return null;
+ const validDate=date=>/^\d{4}-\d{2}-\d{2}$/.test(String(date||''));
+ const date=validDate(value.date)?String(value.date):new Date().toISOString().slice(0,10);
+ const dueDate=validDate(value.dueDate)?String(value.dueDate):'';
+ const settledDate=validDate(value.settledDate)?String(value.settledDate):'';
+ const period=['daily','weekly','monthly','yearly'].includes(value.interestPeriod)?value.interestPeriod:'monthly';
+ return {id:String(value.id||makeId()),counterparty:value.counterparty.trim().slice(0,80),description:value.description.trim().slice(0,100),amount,direction,date,dueDate,interestRate:Number.isFinite(interestRate)?Math.min(1000,Math.max(0,interestRate)):0,interestPeriod:period,notes:String(value.notes||'').slice(0,240),status:value.status==='settled'?'settled':'open',settledDate};
+}
+
 function normalizeComponents(value){
  if(!Array.isArray(value))return null;
  return value.filter(x=>x&&typeof x.macroId==='string'&&Number.isFinite(Number(x.quantity))&&Number(x.quantity)>0)
@@ -477,6 +539,10 @@ let lists=[];try{const saved=JSON.parse(localStorage.getItem(listsStoreKey)||'[]
 let cashbook=[];try{const saved=JSON.parse(localStorage.getItem(cashbookStoreKey)||'[]');if(Array.isArray(saved))cashbook=saved.map(normalizeCashEntry).filter(Boolean);}catch(e){cashbook=[];}
 let cashCurrency='EUR';try{const saved=localStorage.getItem(cashCurrencyStoreKey);if(['EUR','GBP','USD'].includes(saved))cashCurrency=saved;}catch(e){}
 let editingCashId=null;
+const debtStoreKey='weeknote.debts.v1';
+let debts=[];try{const saved=JSON.parse(localStorage.getItem(debtStoreKey)||'[]');if(Array.isArray(saved))debts=saved.map(normalizeDebt).filter(Boolean);}catch(e){debts=[];}
+let editingDebtId=null,cashbookView='flows';
+
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 function monday(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
@@ -503,6 +569,8 @@ function saveFoods(){try{localStorage.setItem(foodStoreKey,JSON.stringify(foods)
 function saveWeights(){try{localStorage.setItem(weightStoreKey,JSON.stringify(weights));$('status').textContent='Weight saved on this device · '+fmt(new Date(),{hour:'2-digit',minute:'2-digit'});}catch(e){$('status').textContent='Could not save weight. Browser storage may be full.';}}
 function saveLists(){try{localStorage.setItem(listsStoreKey,JSON.stringify(lists));$('status').textContent='Lists saved on this device · '+fmt(new Date(),{hour:'2-digit',minute:'2-digit'});}catch(e){$('status').textContent='Could not save lists. Browser storage may be full.';}}
 function saveCashbook(){try{localStorage.setItem(cashbookStoreKey,JSON.stringify(cashbook));$('status').textContent='Cashbook saved on this device · '+fmt(new Date(),{hour:'2-digit',minute:'2-digit'});}catch(e){$('status').textContent='Could not save cashbook. Browser storage may be full.';}}
+function saveDebts(){try{localStorage.setItem(debtStoreKey,JSON.stringify(debts));$('status').textContent='Debts saved on this device · '+fmt(new Date(),{hour:'2-digit',minute:'2-digit'});}catch(e){$('status').textContent='Could not save debts. Browser storage may be full.';}}
+
 function saveCashCurrency(){try{localStorage.setItem(cashCurrencyStoreKey,cashCurrency);}catch(e){}}
 function money(value){return new Intl.NumberFormat('en-GB',{style:'currency',currency:cashCurrency}).format(Number(value)||0);}
 function monthlyEquivalent(item){return item.frequency==='Yearly'?item.amount/12:item.frequency==='Monthly'?item.amount:0;}
@@ -540,6 +608,75 @@ function startCashEdit(id){
  $('cashPurpose').value=x.purpose;$('cashDate').value=x.date;$('cashNotes').value=x.notes;$('cashSubmit').textContent='SAVE CHANGES';$('cashCancelEdit').hidden=false;
  $('cashDescription').focus();$('cashbookForm').scrollIntoView({behavior:'smooth',block:'center'});
 }
+function debtBalance(item,asOf=null){
+ const principal=Number(item.amount)||0,rate=Number(item.interestRate)||0;
+ if(rate<=0)return {principal,balance:principal,interest:0,periods:0};
+ const endDate=item.status==='settled'&&item.settledDate?item.settledDate:(asOf||key(new Date()));
+ const start=new Date(item.date+'T00:00:00'),end=new Date(endDate+'T00:00:00');
+ const elapsed=Math.max(0,(end.getTime()-start.getTime())/86400000);
+ const periodDays={daily:1,weekly:7,monthly:365.2425/12,yearly:365.2425}[item.interestPeriod]||365.2425/12;
+ const periods=elapsed/periodDays;
+ const balance=principal*Math.pow(1+rate/100,periods);
+ return {principal,balance,interest:balance-principal,periods};
+}
+function setCashbookView(view){
+ cashbookView=view==='debts'?'debts':'flows';
+ $('cashFlowsPanel').hidden=cashbookView!=='flows';
+ $('cashDebtsPanel').hidden=cashbookView!=='debts';
+ $('cashFlowsView').setAttribute('aria-pressed',cashbookView==='flows'?'true':'false');
+ $('cashDebtsView').setAttribute('aria-pressed',cashbookView==='debts'?'true':'false');
+ if(cashbookView==='debts')renderDebts();
+}
+function renderDebts(){
+ const open=debts.filter(item=>item.status==='open');
+ const owe=open.filter(item=>item.direction==='owe'),owed=open.filter(item=>item.direction==='owed');
+ const sum=items=>items.reduce((total,item)=>total+debtBalance(item).balance,0);
+ $('debtOweTotal').textContent=money(sum(owe));$('debtOwedTotal').textContent=money(sum(owed));
+ $('debtNetTotal').textContent=money(sum(owed)-sum(owe));
+ $('debtOweCount').textContent=owe.length+' open '+(owe.length===1?'debt':'debts');
+ $('debtOwedCount').textContent=owed.length+' open '+(owed.length===1?'debt':'debts');
+ const status=$('debtFilterStatus').value,direction=$('debtFilterDirection').value;
+ const filtered=debts.filter(item=>(status==='all'||item.status===status)&&(direction==='all'||item.direction===direction))
+  .slice().sort((a,b)=>(a.status===b.status?0:a.status==='open'?-1:1)||(a.dueDate||'9999-12-31').localeCompare(b.dueDate||'9999-12-31')||b.date.localeCompare(a.date));
+ const rows=$('debtRows');rows.replaceChildren();
+ filtered.forEach(item=>{
+  const calculated=debtBalance(item),row=document.createElement('article');row.className='cash-entry';
+  const main=document.createElement('div');main.className='cash-entry-main';
+  const name=document.createElement('div');name.className='cash-entry-name';name.textContent=item.description;
+  const meta=document.createElement('div');meta.className='cash-entry-meta';
+  const values=[item.direction==='owe'?'I OWE':'OWED TO ME','With: '+item.counterparty,'Since: '+new Date(item.date+'T12:00:00').toLocaleDateString('en-GB')];
+  if(item.dueDate)values.push('Due: '+new Date(item.dueDate+'T12:00:00').toLocaleDateString('en-GB'));
+  if(item.interestRate>0)values.push(item.interestRate+'% per '+({daily:'day',weekly:'week',monthly:'month',yearly:'year'}[item.interestPeriod]));
+  values.forEach(value=>{const span=document.createElement('span');span.textContent=value;meta.append(span);});
+  const state=document.createElement('span');state.className='debt-entry-status '+item.status;state.textContent=item.status==='open'?'OPEN':'SETTLED';meta.append(state);
+  main.append(name,meta);
+  const balanceNote=document.createElement('div');balanceNote.className='debt-entry-balance';
+  balanceNote.textContent='Principal '+money(calculated.principal)+' · Interest '+money(calculated.interest);main.append(balanceNote);
+  if(item.notes){const notes=document.createElement('div');notes.className='cash-entry-notes';notes.textContent=item.notes;main.append(notes);}
+  const amount=document.createElement('div');amount.className='cash-entry-amount '+(item.direction==='owed'?'income':'expense');amount.textContent=money(calculated.balance);amount.title='Current balance including accrued interest';
+  const actions=document.createElement('div');actions.className='cash-entry-actions';
+  const edit=document.createElement('button');edit.type='button';edit.textContent='Edit';edit.dataset.editDebt=item.id;
+  const toggle=document.createElement('button');toggle.type='button';toggle.textContent=item.status==='open'?'Mark settled':'Reopen';toggle.dataset.toggleDebt=item.id;
+  const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.dataset.removeDebt=item.id;
+  actions.append(edit,toggle,remove);row.append(main,amount,actions);rows.append(row);
+ });
+ $('debtEmpty').hidden=filtered.length>0;
+}
+function resetDebtForm(){
+ $('debtForm').reset();$('debtDirection').value='owe';$('debtDate').value=key(new Date());
+ $('debtInterestRate').value='0';$('debtInterestPeriod').value='monthly';
+ editingDebtId=null;$('debtSubmit').textContent='ADD DEBT';$('debtCancelEdit').hidden=true;
+}
+function startDebtEdit(id){
+ const item=debts.find(x=>x.id===id);if(!item)return;
+ editingDebtId=id;$('debtDirection').value=item.direction;$('debtCounterparty').value=item.counterparty;
+ $('debtDescription').value=item.description;$('debtAmount').value=String(item.amount);
+ $('debtDate').value=item.date;$('debtDueDate').value=item.dueDate;
+ $('debtInterestRate').value=String(item.interestRate);$('debtInterestPeriod').value=item.interestPeriod;
+ $('debtNotes').value=item.notes;$('debtSubmit').textContent='SAVE CHANGES';$('debtCancelEdit').hidden=false;
+ $('debtCounterparty').focus();$('debtForm').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
 function updateListCardGrid(card,item){
  const rail=$('listRail'),gap=16,minColumn=300,railWidth=Math.max(1,rail.clientWidth);
  const columns=Math.max(1,Math.floor((railWidth+gap)/(minColumn+gap)));
@@ -939,7 +1076,7 @@ $('entryText').addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==
 document.addEventListener('click',e=>{const cell=e.target.closest('.cell[data-date]');if(cell)openEditor(cell.dataset.date,cell.dataset.cat);});
 document.addEventListener('keydown',e=>{const cell=e.target.closest&&e.target.closest('.cell[data-date]');if(cell&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openEditor(cell.dataset.date,cell.dataset.cat);}});
 $('export').addEventListener('click',()=>{
- const blob=new Blob([JSON.stringify({app:'GISTR',version:8,exported:new Date().toISOString(),entries,groceries,macros,foods,weights,lists,cashbook,cashCurrency},null,2)],{type:'application/json'});
+ const blob=new Blob([JSON.stringify({app:'GISTR',version:9,exported:new Date().toISOString(),entries,groceries,macros,foods,weights,lists,cashbook,debts,cashCurrency},null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='gistr-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 $('import').addEventListener('click',()=>$('file').click());
@@ -954,6 +1091,8 @@ $('file').addEventListener('change',async e=>{
   weights={};if(data.weights&&typeof data.weights==='object'&&!Array.isArray(data.weights))weights=Object.fromEntries(Object.entries(data.weights).filter(([date,value])=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Number(value))&&Number(value)>0).map(([date,value])=>[date,String(value)]));saveWeights();
   if(Array.isArray(data.lists)){lists=data.lists.map(normalizeList).filter(Boolean);saveLists();renderLists();}
   if(Array.isArray(data.cashbook)){cashbook=data.cashbook.map(normalizeCashEntry).filter(Boolean);saveCashbook();renderCashbook();}
+  if(Array.isArray(data.debts)){debts=data.debts.map(normalizeDebt).filter(Boolean);saveDebts();renderDebts();}
+
   if(['EUR','GBP','USD'].includes(data.cashCurrency)){cashCurrency=data.cashCurrency;saveCashCurrency();renderCashbook();}
 
   render();$('status').textContent='Backup imported successfully.';
@@ -1225,6 +1364,45 @@ $('listRail').addEventListener('click',e=>{
  const clear=e.target.closest('button[data-clear-list]');if(clear){const list=lists.find(x=>x.id===clear.dataset.clearList);if(list){list.items=list.items.filter(x=>!x.checked);saveLists();renderLists();}return;}
  const del=e.target.closest('button[data-delete-list]');if(del){const list=lists.find(x=>x.id===del.dataset.deleteList);if(list&&confirm('Delete the list "'+list.title+'"?')){lists=lists.filter(x=>x.id!==list.id);saveLists();renderLists();}}
 });
+$('cashFlowsView').addEventListener('click',()=>setCashbookView('flows'));
+$('cashDebtsView').addEventListener('click',()=>setCashbookView('debts'));
+$('debtForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const amount=Number($('debtAmount').value),rate=Number($('debtInterestRate').value);
+ const counterparty=$('debtCounterparty').value.trim(),description=$('debtDescription').value.trim();
+ if(!counterparty||!description||!Number.isFinite(amount)||amount<=0||!Number.isFinite(rate)||rate<0||rate>1000)return;
+ const existing=debts.find(item=>item.id===editingDebtId);
+ const debt=normalizeDebt({
+  id:editingDebtId||makeId(),direction:$('debtDirection').value,counterparty,description,amount,
+  date:$('debtDate').value,dueDate:$('debtDueDate').value,interestRate:rate,
+  interestPeriod:$('debtInterestPeriod').value,notes:$('debtNotes').value.trim(),
+  status:existing?existing.status:'open',settledDate:existing?existing.settledDate:''
+ });
+ if(!debt)return;
+ if(editingDebtId){const index=debts.findIndex(item=>item.id===editingDebtId);if(index>=0)debts[index]=debt;else debts.push(debt);}
+ else debts.push(debt);
+ saveDebts();renderDebts();resetDebtForm();
+});
+$('debtCancelEdit').addEventListener('click',resetDebtForm);
+['debtFilterStatus','debtFilterDirection'].forEach(id=>$(id).addEventListener('change',renderDebts));
+$('debtRows').addEventListener('click',e=>{
+ const edit=e.target.closest('button[data-edit-debt]');
+ if(edit){startDebtEdit(edit.dataset.editDebt);return;}
+ const toggle=e.target.closest('button[data-toggle-debt]');
+ if(toggle){
+  const item=debts.find(x=>x.id===toggle.dataset.toggleDebt);if(!item)return;
+  item.status=item.status==='open'?'settled':'open';item.settledDate=item.status==='settled'?key(new Date()):'';
+  saveDebts();renderDebts();return;
+ }
+ const remove=e.target.closest('button[data-remove-debt]');
+ if(remove){
+  const item=debts.find(x=>x.id===remove.dataset.removeDebt);
+  if(item&&confirm('Remove the debt record "'+item.description+'" with '+item.counterparty+'?')){
+   debts=debts.filter(x=>x.id!==item.id);saveDebts();renderDebts();if(editingDebtId===item.id)resetDebtForm();
+  }
+ }
+});
+
 $('cashbookForm').addEventListener('submit',e=>{
  e.preventDefault();const amount=Number($('cashAmount').value),description=$('cashDescription').value.trim(),purpose=$('cashPurpose').value.trim();if(!description||!purpose||!Number.isFinite(amount)||amount<=0)return;
  const item=normalizeCashEntry({id:editingCashId||makeId(),description,amount,type:$('cashType').value,frequency:$('cashFrequency').value,purpose,date:$('cashDate').value,notes:$('cashNotes').value.trim()});if(!item)return;
@@ -1232,15 +1410,15 @@ $('cashbookForm').addEventListener('submit',e=>{
  saveCashbook();renderCashbook();resetCashForm();
 });
 $('cashCancelEdit').addEventListener('click',resetCashForm);
-$('cashCurrency').addEventListener('change',e=>{cashCurrency=['EUR','GBP','USD'].includes(e.target.value)?e.target.value:'EUR';saveCashCurrency();renderCashbook();});
+$('cashCurrency').addEventListener('change',e=>{cashCurrency=['EUR','GBP','USD'].includes(e.target.value)?e.target.value:'EUR';saveCashCurrency();renderCashbook();renderDebts();});
 ['cashFilterType','cashFilterFrequency','cashFilterPurpose'].forEach(id=>$(id).addEventListener('change',renderCashbook));
 $('cashbookRows').addEventListener('click',e=>{
  const edit=e.target.closest('button[data-edit-cash]');if(edit){startCashEdit(edit.dataset.editCash);return;}
  const rm=e.target.closest('button[data-remove-cash]');if(rm){const item=cashbook.find(x=>x.id===rm.dataset.removeCash);if(item&&confirm('Remove "'+item.description+'" from the cashbook?')){cashbook=cashbook.filter(x=>x.id!==item.id);saveCashbook();renderCashbook();if(editingCashId===item.id)resetCashForm();}}
 });
-$('cashDate').value=new Date().toISOString().slice(0,10);
+$('cashDate').value=new Date().toISOString().slice(0,10);$('debtDate').value=new Date().toISOString().slice(0,10);
 document.querySelector('.app-tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)activateTab(b.dataset.tab);});
-render();renderGroceries();renderMacros();updateMacroCreationType();renderLists();renderCashbook();resetCashForm();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();renderGroceries();renderMacros();updateMacroCreationType();renderLists();renderCashbook();resetCashForm();renderDebts();resetDebtForm();setCashbookView('flows');if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script>
 </body></html>

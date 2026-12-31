@@ -199,7 +199,7 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
 .cashbook-switch{display:flex;gap:4px;align-items:center;margin:0 0 22px;border-bottom:1px solid var(--line)}
 .cashbook-switch button{border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:transparent;color:var(--muted);padding:11px 16px;font:11px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
 .cashbook-switch button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--accent);font-weight:700}
-.debt-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+.debt-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
 .debt-form{grid-template-columns:repeat(4,minmax(0,1fr))}
 .debt-form .wide{grid-column:span 2}
 .debt-interest-help{grid-column:1/-1;font-size:11px;color:var(--muted);line-height:1.4;margin:-2px 0 0}
@@ -391,7 +391,6 @@ textarea:focus{border-color:#9c9a91}.dialog-actions{display:flex;justify-content
   <div class="cash-summary debt-summary" aria-live="polite">
    <div class="cash-summary-card"><div class="cash-summary-label">I owe</div><div class="cash-summary-value" id="debtOweTotal">€0.00</div><small id="debtOweCount">0 open debts</small></div>
    <div class="cash-summary-card"><div class="cash-summary-label">Owed to me</div><div class="cash-summary-value" id="debtOwedTotal">€0.00</div><small id="debtOwedCount">0 open debts</small></div>
-   <div class="cash-summary-card"><div class="cash-summary-label">Net position</div><div class="cash-summary-value" id="debtNetTotal">€0.00</div><small>Owed to me minus what I owe</small></div>
   </div>
   <form class="cashbook-form debt-form" id="debtForm">
    <div class="cash-field"><label for="debtDirection">Direction</label><select id="debtDirection"><option value="owe">I owe them</option><option value="owed">They owe me</option></select></div>
@@ -650,7 +649,6 @@ function renderDebts(){
  const owe=open.filter(item=>item.direction==='owe'),owed=open.filter(item=>item.direction==='owed');
  const sum=items=>items.reduce((total,item)=>total+debtBalance(item).balance,0);
  $('debtOweTotal').textContent=money(sum(owe));$('debtOwedTotal').textContent=money(sum(owed));
- $('debtNetTotal').textContent=money(sum(owed)-sum(owe));
  $('debtOweCount').textContent=owe.length+' open '+(owe.length===1?'debt':'debts');
  $('debtOwedCount').textContent=owed.length+' open '+(owed.length===1?'debt':'debts');
  const status=$('debtFilterStatus').value,direction=$('debtFilterDirection').value;

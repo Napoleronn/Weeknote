@@ -493,9 +493,10 @@ function normalizeDebt(value){
  const validDate=date=>/^\d{4}-\d{2}-\d{2}$/.test(String(date||''));
  const date=validDate(value.date)?String(value.date):new Date().toISOString().slice(0,10);
  const dueDate=validDate(value.dueDate)?String(value.dueDate):'';
- const settledDate=validDate(value.settledDate)?String(value.settledDate):'';
+ const status=value.status==='settled'?'settled':'open';
+ const settledDate=validDate(value.settledDate)?String(value.settledDate):(status==='settled'?new Date().toISOString().slice(0,10):'');
  const period=['daily','weekly','monthly','yearly'].includes(value.interestPeriod)?value.interestPeriod:'monthly';
- return {id:String(value.id||makeId()),counterparty:value.counterparty.trim().slice(0,80),description:value.description.trim().slice(0,100),amount,direction,date,dueDate,interestRate:Number.isFinite(interestRate)?Math.min(1000,Math.max(0,interestRate)):0,interestPeriod:period,notes:String(value.notes||'').slice(0,240),status:value.status==='settled'?'settled':'open',settledDate};
+ return {id:String(value.id||makeId()),counterparty:value.counterparty.trim().slice(0,80),description:value.description.trim().slice(0,100),amount,direction,date,dueDate,interestRate:Number.isFinite(interestRate)?Math.min(1000,Math.max(0,interestRate)):0,interestPeriod:period,notes:String(value.notes||'').slice(0,240),status,settledDate};
 }
 
 function normalizeComponents(value){
@@ -612,10 +613,27 @@ function debtBalance(item,asOf=null){
  const principal=Number(item.amount)||0,rate=Number(item.interestRate)||0;
  if(rate<=0)return {principal,balance:principal,interest:0,periods:0};
  const endDate=item.status==='settled'&&item.settledDate?item.settledDate:(asOf||key(new Date()));
- const start=new Date(item.date+'T00:00:00'),end=new Date(endDate+'T00:00:00');
- const elapsed=Math.max(0,(end.getTime()-start.getTime())/86400000);
- const periodDays={daily:1,weekly:7,monthly:365.2425/12,yearly:365.2425}[item.interestPeriod]||365.2425/12;
- const periods=elapsed/periodDays;
+ const parseDate=value=>{const parts=String(value).split('-').map(Number);return {year:parts[0],month:parts[1],day:parts[2]};};
+ const start=parseDate(item.date),end=parseDate(endDate);
+ const stamp=(year,month,day)=>Date.UTC(year,month-1,day);
+ const startStamp=stamp(start.year,start.month,start.day),endStamp=stamp(end.year,end.month,end.day);
+ const elapsedDays=Math.max(0,(endStamp-startStamp)/86400000);
+ let periods=elapsedDays;
+ if(item.interestPeriod==='weekly')periods=elapsedDays/7;
+ if(item.interestPeriod==='monthly'||item.interestPeriod==='yearly'){
+  const addMonths=offset=>{
+   const index=start.year*12+(start.month-1)+offset;
+   const year=Math.floor(index/12),month=index%12+1;
+   const lastDay=new Date(Date.UTC(year,month,0)).getUTCDate();
+   return stamp(year,month,Math.min(start.day,lastDay));
+  };
+  let wholeMonths=(end.year-start.year)*12+(end.month-start.month);
+  while(wholeMonths>0&&addMonths(wholeMonths)>endStamp)wholeMonths--;
+  while(addMonths(wholeMonths+1)<=endStamp)wholeMonths++;
+  const anchor=addMonths(wholeMonths),next=addMonths(wholeMonths+1);
+  const elapsedMonths=wholeMonths+(endStamp-anchor)/(next-anchor);
+  periods=item.interestPeriod==='yearly'?elapsedMonths/12:elapsedMonths;
+ }
  const balance=principal*Math.pow(1+rate/100,periods);
  return {principal,balance,interest:balance-principal,periods};
 }
